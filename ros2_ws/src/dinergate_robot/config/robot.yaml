@@ -1,0 +1,40 @@
+/**:
+  ros__parameters:
+    use_mock_hardware: true
+
+gait_controller:
+  ros__parameters:
+    update_rate_hz: 25.0
+    command_timeout_s: 0.5
+    max_linear_speed_mps: 0.10
+    max_yaw_rate_rps: 0.50
+    stride_amplitude_rad: 0.25
+    gait_frequency_hz: 0.75
+
+servo_controller:
+  ros__parameters:
+    update_timeout_s: 0.25
+    # Conservative placeholders; replace only after per-leg calibration.
+    channels: [0, 1, 2, 3]
+    neutral_pulse_us: [1500, 1500, 1500, 1500]
+    min_angle_rad: [-0.25, -0.25, -0.25, -0.25]
+    max_angle_rad: [0.25, 0.25, 0.25, 0.25]
+    direction: [1, -1, 1, -1]
+
+hermes_client:
+  ros__parameters:
+    endpoint: "wss://hermes.invalid/dinergate/v1"
+    heartbeat_timeout_s: 2.0
+    reconnect_min_s: 1.0
+    reconnect_max_s: 30.0
+
+battery_monitor:
+  ros__parameters:
+    mock_voltage: 7.6
+    warning_voltage: 7.2
+    critical_voltage: 6.8
+
+expression_controller:
+  ros__parameters:
+    brightness: 0.20
+    allowed_expressions: ["boot", "idle", "thinking", "alert", "offline"]
