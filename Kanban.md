@@ -130,20 +130,29 @@ Prepare the servo subsystem for a later single-servo motion test by validating o
 #### Scope
 
 - Photograph or verbally confirm current servo power wiring state before any software probe.
+- SKK reported four servos are physically plugged into the servo HAT and confirmed connector orientation is correct: each servo's signal/V+/ground alignment matches the HAT header. Servo rail power state and PWM output remain gated until explicitly verified.
 - Confirm PCA9685/I2C addresses already visible on bus 1 and identify expected board(s).
-- Record whether servo `V+` rail is disconnected, unpowered, or powered by a current-limited bench supply.
-- Add or verify a PCA9685 backend remains gated behind `use_mock_hardware:=false` and an explicit operator safety flag.
-- If software dependencies are needed, install/import only; do not command channels while servo `V+` is unknown.
+- SKK reported the servo `V+` rail is currently plugged into the Adafruit servo-HAT wall AC/DC converter: 5V 2A / 2000mA switching power supply, UL Listed. Voltage/current rating and present connection are now identified; supply polarity/common-ground assumptions, current draw under load, cutoff access, channel map, and motion safety remain gated.
+- Safe no-motion probe on Dinergate confirmed `leva` has `i2c` group access and `/dev/i2c-1` is `root:i2c` `crw-rw----`; non-sudo `i2cdetect -y 1` works.
+- Safe no-motion I2C scan saw `0x40` and `0x70`, consistent with a PCA9685 servo HAT/default all-call behavior; Sense HAT/kernel-bound devices also appear (`0x1c`, `0x5f`, `0x6a`, and `UU` at `0x46`/`0x5c`). No PWM commands were sent.
+- PCA9685 Python stack was installed into Dinergate user venv `~/dinergate-venv`: `adafruit-circuitpython-pca9685 3.4.22`, `adafruit-circuitpython-servokit 1.3.24`, `Adafruit-Blinka 9.1.0`, and dependencies. Blinka required system `python3-lgpio 0.2.0.0-0ubuntu6`, installed via apt with `liblgpio1`; the venv was configured with `include-system-site-packages = true` so it can import the distro `lgpio` module.
+- Import-only verification in `~/dinergate-venv` succeeded for `lgpio`, `board`, `busio`, `adafruit_pca9685`, `adafruit_servokit`, and `adafruit_motor.servo`. No I2C object, PCA9685 object, ServoKit object, or PWM command was created/sent during this check.
+- Safe PCA9685 object-only probe succeeded in `~/dinergate-venv`: `busio.I2C(board.SCL, board.SDA)` and `PCA9685(i2c, address=0x40)` constructed, `pca.frequency` read as about `196.89 Hz`, then `pca.deinit()` completed. No channel objects were accessed, no duty-cycle writes were sent, no ServoKit object was created, and no servo angle commands were sent.
+- I2C scan before PCA9685 object probe showed `0x40` and `0x70`; scan after `pca.deinit()` still showed `0x40` but not `0x70`, consistent with the driver changing PCA9685 all-call/default response state while leaving the primary device address present. Treat this as a control-plane register side effect, not a motion test.
+- Added `dinergate_robot.servo_backend` with inert `MockServoBackend`, gated `Pca9685ServoBackend`, pulse conversion helpers, and explicit `ServoSafetyError` refusal unless `use_mock_hardware=false` and `enable_servo_output=true` are both set.
+- Updated `servo_controller` so default config stays mock/disarmed; real hardware output now requires `enable_servo_output: true` in addition to disabling mock hardware.
+- Added hardware-independent tests proving closed safety gates do not call I2C/PCA factories, hardware construction alone does not write channels, channel PWM writes only occur after explicit `write_angles`, and out-of-range angles are rejected before any channel write.
+- Target-side no-motion probe copied `servo_backend.py` temporarily to `/tmp` on Dinergate and verified the default mock backend plus closed hardware gate in `~/dinergate-venv`; the probe reported `TARGET_MOCK_BACKEND_OK (1500, 1500, 1500, 1500)`, `TARGET_CLOSED_GATE_REFUSED_OK`, `NO_I2C_OBJECT_CREATED`, `NO_PCA9685_OBJECT_CREATED`, and `NO_PWM_COMMANDS_SENT`, then removed the temporary files.
 - Draft the later single-servo neutral-pulse test procedure with cutoff/supply/common-ground requirements.
 
 #### Acceptance criteria
 
-- [ ] Servo rail power state is recorded as measured/observed, not guessed.
-- [ ] I2C scan confirms PCA9685 address(es), expected default `0x40`/all-call behavior noted.
-- [ ] No PWM channel command is sent while servo rail state is unknown or unsafe.
-- [ ] Any PCA9685 backend code defaults to mock/no-output unless both `use_mock_hardware:=false` and an explicit servo safety flag are set.
-- [ ] A rollback path exists for disabling servo backend configuration.
-- [ ] A separate future motion card exists before any physical servo movement.
+- [x] Servo rail power state is recorded as measured/observed, not guessed.
+- [x] I2C scan confirms PCA9685 address(es), expected default `0x40`/all-call behavior noted.
+- [x] No PWM channel command is sent while servo rail state is unknown or unsafe.
+- [x] Any PCA9685 backend code defaults to mock/no-output unless both `use_mock_hardware:=false` and an explicit servo safety flag are set.
+- [x] A rollback path exists for disabling servo backend configuration.
+- [x] A separate future motion card exists before any physical servo movement.
 
 #### Verification commands
 
@@ -167,10 +176,35 @@ PY
 #### Non-goals
 
 - Do not connect LiPo power.
-- Do not energize servo `V+` unless SKK explicitly approves a bench power plan.
+- Do not change actuator power setup beyond the already reported Adafruit 5V 2A servo-HAT supply without a new bench power plan.
 - Do not move servos.
 - Do not attach leg linkages.
 - Do not run gait, standing, or walking tests.
+
+### DG-003 — Single-servo neutral-pulse bench test
+
+**Status:** Blocked / future motion card
+**Owner:** SKK / Leva coordination
+**Source:** DG-002 safety gate
+
+#### Objective
+
+Perform one supervised single-channel neutral-pulse test only after SKK explicitly approves physical motion.
+
+#### Required gates before execution
+
+- SKK confirms hand is near the Adafruit 5V supply cutoff/unplug point.
+- Channel map identifies which physical servo is on the selected PCA9685 channel.
+- The selected servo is mechanically safe to twitch at neutral: no constrained linkage, no load, no pinch hazard.
+- Command is limited to one channel and one neutral pulse window.
+- Stop/deinit path is ready before the command runs.
+
+#### Non-goals
+
+- No multi-servo motion.
+- No gait, standing, walking, or linkage-loaded motion.
+- No repeated sweeps.
+- No autonomous movement.
 
 ## In Progress
 

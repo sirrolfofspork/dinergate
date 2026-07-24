@@ -15,6 +15,9 @@ gait_controller:
 servo_controller:
   ros__parameters:
     update_timeout_s: 0.25
+    enable_servo_output: false
+    pca9685_address: 64
+    pwm_frequency_hz: 50
     # Conservative placeholders; replace only after per-leg calibration.
     channels: [0, 1, 2, 3]
     neutral_pulse_us: [1500, 1500, 1500, 1500]

@@ -1,4 +1,4 @@
-"""Validate leg targets; hardware output is intentionally not implemented yet."""
+"""Validate leg targets and route servo output through explicit safety gates."""
 
 import math
 
@@ -8,25 +8,55 @@ from sensor_msgs.msg import JointState
 from std_msgs.msg import String
 
 from . import LEG_NAMES
+from .servo_backend import ServoBackendConfig, ServoSafetyError, build_servo_backend
 
 
 class ServoController(Node):
     def __init__(self):
         super().__init__("servo_controller")
         self.declare_parameter("use_mock_hardware", True)
+        self.declare_parameter("enable_servo_output", False)
         self.declare_parameter("update_timeout_s", 0.25)
         self.declare_parameter("channels", [0, 1, 2, 3])
         self.declare_parameter("neutral_pulse_us", [1500, 1500, 1500, 1500])
         self.declare_parameter("min_angle_rad", [-0.25] * 4)
         self.declare_parameter("max_angle_rad", [0.25] * 4)
         self.declare_parameter("direction", [1, -1, 1, -1])
+        self.declare_parameter("pca9685_address", 0x40)
+        self.declare_parameter("pwm_frequency_hz", 50)
         self.last_target = self.get_clock().now()
         self.state = self.create_publisher(String, "/dinergate/servo_state", 10)
+        self.backend = self._build_backend()
         self.create_subscription(JointState, "/dinergate/leg_targets", self.on_targets, 10)
         self.create_timer(0.1, self.watchdog)
-        if not self.get_parameter("use_mock_hardware").value:
-            raise RuntimeError("Real PCA9685 output is not implemented; keep use_mock_hardware=true")
-        self.publish_state("disarmed_mock")
+        self.publish_state("armed_hardware" if self.hardware_output_enabled else "disarmed_mock")
+
+    @property
+    def hardware_output_enabled(self):
+        return (not self.get_parameter("use_mock_hardware").value) and bool(
+            self.get_parameter("enable_servo_output").value
+        )
+
+    def _build_backend(self):
+        config = ServoBackendConfig(
+            use_mock_hardware=bool(self.get_parameter("use_mock_hardware").value),
+            enable_servo_output=bool(self.get_parameter("enable_servo_output").value),
+            channels=list(self.get_parameter("channels").value),
+            neutral_pulse_us=list(self.get_parameter("neutral_pulse_us").value),
+            min_angle_rad=list(self.get_parameter("min_angle_rad").value),
+            max_angle_rad=list(self.get_parameter("max_angle_rad").value),
+            direction=list(self.get_parameter("direction").value),
+            pca9685_address=int(self.get_parameter("pca9685_address").value),
+            pwm_frequency_hz=int(self.get_parameter("pwm_frequency_hz").value),
+        )
+        try:
+            return build_servo_backend(config)
+        except ServoSafetyError:
+            self.get_logger().fatal(
+                "Refusing real servo output: set use_mock_hardware=true or explicitly set "
+                "enable_servo_output=true after completing the bench safety checklist"
+            )
+            raise
 
     def publish_state(self, value):
         message = String()
@@ -45,8 +75,9 @@ class ServoController(Node):
         if any(value < low or value > high for value, low, high in zip(message.position, minimum, maximum)):
             self.get_logger().error("Rejected out-of-range target")
             return
+        self.backend.write_angles(message.position)
         self.last_target = self.get_clock().now()
-        self.publish_state("tracking_mock")
+        self.publish_state("tracking_hardware" if self.hardware_output_enabled else "tracking_mock")
 
     def watchdog(self):
         age = (self.get_clock().now() - self.last_target).nanoseconds / 1e9
@@ -56,5 +87,10 @@ class ServoController(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    rclpy.spin(ServoController())
-    rclpy.shutdown()
+    node = ServoController()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.backend.deinit()
+        node.destroy_node()
+        rclpy.shutdown()
