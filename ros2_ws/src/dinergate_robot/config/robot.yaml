@@ -1,6 +1,7 @@
 /**:
   ros__parameters:
     use_mock_hardware: true
+    imu_publish_rate_hz: 50.0
 
 gait_controller:
   ros__parameters:
