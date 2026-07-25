@@ -888,6 +888,86 @@ I2C scan while Sense HAT is removed:
 6. If IMU still fails, inspect overlay variant (`rpi-sense` vs `rpi-sense-v2`), current-session overlay load/reboot behavior, and kernel-bound IIO devices before changing code.
 7. Only after both IMU reads and PCA9685 register maps are clean should supervised servo tests resume.
 
+### DG-016 — Sense HAT reinstalled conflict check
+
+**Status:** Completed / conflicts returned; no motion test run
+**Owner:** SKK / Leva coordination
+**Source:** SKK reinstalled the Sense HAT and requested rerunning the previous servo conflict tests.
+
+#### Scope and safety
+
+- Physical condition reported by SKK: Sense HAT reinstalled; Servo HAT present; servos on channels `4-7`; servo rail state assumed unchanged from previous powered state.
+- Ran read-only Sense HAT/IMU checks, I2C scan, and PCA9685 register map.
+- No servo channel writes were sent.
+- No PWM/mode writes were sent.
+- Because the PCA9685 register map was dirty, the supervised motion test was not run.
+
+#### Sense HAT / IMU result
+
+- `SenseHat()` initialized successfully.
+- IMU reads succeeded:
+  - orientation: OK, sample `roll=0.0063`, `pitch=359.2648`, `yaw=175.2704`.
+  - accelerometer raw: OK, sample `x=0.0286`, `y=0.00024`, `z=2.3807`.
+  - gyroscope raw: OK, sample all zero.
+  - compass raw: OK, sample all zero.
+- Temperature/humidity calls returned `0`; this may reflect kernel binding or Sense HAT library behavior and should not be treated as validated environmental sensing yet.
+- `/sys/bus/iio/devices/iio:device*` still showed no IIO devices in the read-only inventory.
+
+#### I2C scan
+
+- `0x40`: PCA9685 visible.
+- `0x46`: `UU`.
+- Sense HAT-related addresses visible: `0x1c`, `0x5c`, `0x5f`, `0x6a`, `0x70`.
+
+#### PCA9685 register-map result
+
+Control registers were readable but PCA9685 state regressed from the no-Sense-HAT 50 Hz state:
+
+- `MODE1=0x11` 4/4 reads OK.
+- `MODE2=0x04` 4/4 reads OK.
+- `PRESCALE=0x1e` 4/4 reads OK.
+- `PRESCALE=0x1e` corresponds to approximately 196.9 Hz, not the restored servo-safe `0x79` / ~50 Hz state.
+
+Channel read summary across four passes:
+
+| Channel | OK reads | Failed reads | Classification |
+|---:|---:|---:|---|
+| `0` | 16 | 0 | clean |
+| `1` | 4 | 12 | bad / mostly failing |
+| `2` | 16 | 0 | clean |
+| `3` | 8 | 8 | partial failure |
+| `4` | 8 | 8 | partial failure |
+| `5` | 4 | 12 | bad / mostly failing |
+| `6` | 16 | 0 | clean |
+| `7` | 16 | 0 | clean |
+| `8` | 8 | 8 | partial failure |
+| `9` | 0 | 16 | fully failing |
+| `10` | 8 | 8 | partial failure |
+| `11` | 8 | 8 | partial failure |
+| `12` | 8 | 8 | partial failure |
+| `13` | 4 | 12 | bad / mostly failing |
+| `14` | 16 | 0 | clean |
+| `15` | 16 | 0 | clean |
+
+Aggregate:
+
+- Channel LED register reads: `156 OK / 100 fail`.
+- ALL_LED register reads: `4 OK / 12 fail`.
+- Repeated failure signature: `OSError: [Errno 121] Remote I/O error`.
+
+#### Interpretation
+
+- The conflict came back immediately after reinstalling the Sense HAT.
+- The IMU now works, but the PCA9685 register map returned to the same deterministic failure pattern seen before Sense HAT removal.
+- The Servo HAT should not be used for motion in this stacked configuration.
+- This strongly confirms a Sense-HAT-installed stack interaction: shared I2C/loading, mechanical GPIO stacking/contact, pullup interaction, overlay/kernel binding side effect, or combined electrical bus behavior.
+- Next safe action is to power down and decide between stack remediation options before any servo motion:
+  1. try a different physical stacking order / GPIO extender / ribbon cable,
+  2. isolate the IMU on a separate I2C bus or use a different IMU board,
+  3. test slower I2C baudrate,
+  4. inspect pullup loading and board seating,
+  5. restore PCA9685 50 Hz only after the stack is stable enough to produce a clean no-motion register map.
+
 ## In Progress
 
 _None._
