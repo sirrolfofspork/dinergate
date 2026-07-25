@@ -531,6 +531,52 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - The leading diagnosis shifts from PCA9685 board/header soldering to Sense HAT stacking / shared I2C interaction / GPIO stack seating / board-to-board mechanical contact.
 - Do not resume motion immediately. Next safe step is a no-motion configuration sanity check that restores/verifies the PCA9685 50 Hz state using the repo backend, then another read-only map. After that, reintroduce hardware one variable at a time: servos unplugged + rail off, then servos plugged + rail off, then rail power on, then single-channel supervised motion.
 
+### DG-010 — Repo-backend no-motion 50 Hz restore and sanity check
+
+**Status:** Completed / 50 Hz restored and register map remains clean
+**Owner:** SKK / Leva coordination
+**Source:** SKK requested a no-motion 50 Hz restore/sanity check using the repo backend after Sense HAT removal cleared prior register-map failures.
+
+#### Scope and safety
+
+- Physical condition: Sense HAT removed; all servos unplugged; external servo rail treated as unpowered.
+- Copied the current repo `servo_backend.py` to `/tmp/dg_no_motion/dinergate_robot/servo_backend.py` on Dinergate and used `Smbus2Pca9685Transport` from that module.
+- No servo channel writes and no PWM channel writes were sent.
+- Authorized no-motion configuration writes were limited to PCA9685 `MODE1`, `MODE2`, and `PRESCALE` for restoring 50 Hz.
+
+#### Restore sequence
+
+- Before restore:
+  - `MODE1=0x11`
+  - `MODE2=0x04`
+  - `PRESCALE=0x1e`
+  - estimated frequency: `196.88760080645162 Hz`
+- Writes sent:
+  - `MODE1_SLEEP_FOR_PRESCALE payload=0x00,0x10`
+  - `PRESCALE_50HZ payload=0xfe,0x79`
+  - `MODE2_TOTEM_POLE payload=0x01,0x04`
+  - `MODE1_WAKE_AUTO_INCREMENT payload=0x00,0x20`
+- After restore:
+  - `MODE1=0x20`
+  - `MODE2=0x04`
+  - `PRESCALE=0x79`
+  - estimated frequency: `50.028816598360656 Hz`
+  - `RESTORE_MATCH mode1=True mode2=True prescale=True`
+
+#### Post-restore read-only register map
+
+- Four passes over `MODE1`, `MODE2`, `PRESCALE`, `LED0_ON/OFF` through `LED15_ON/OFF`, and `ALL_LED_*`.
+- Channel LED register summary: `256 OK / 0 fail`.
+- ALL_LED summary: `16 OK / 0 fail`.
+- Every channel `0-15`: `16 OK / 0 fail`.
+- No `Errno 121` occurred.
+
+#### Interpretation
+
+- With the Sense HAT removed, the repo backend transport can restore the PCA9685 to the expected 50 Hz state and the full register map remains clean afterward.
+- Current best diagnosis remains Sense HAT stack/shared-I2C/mechanical interaction rather than servo soldering or PCA9685 board failure in isolation.
+- Next safe isolation: keep Sense HAT removed, plug servos into intended channels with servo rail still off, then rerun the no-motion register map. If clean, power the servo rail and rerun no-motion map before any supervised single-channel motion.
+
 ## In Progress
 
 _None._
