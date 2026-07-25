@@ -18,6 +18,9 @@ servo_controller:
     enable_servo_output: false
     pca9685_address: 64
     pwm_frequency_hz: 50
+    i2c_bus: 1
+    write_retries: 3
+    retry_delay_s: 0.05
     # Conservative placeholders; replace only after per-leg calibration.
     channels: [0, 1, 2, 3]
     neutral_pulse_us: [1500, 1500, 1500, 1500]

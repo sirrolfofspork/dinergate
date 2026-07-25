@@ -130,7 +130,7 @@ Prepare the servo subsystem for a later single-servo motion test by validating o
 #### Scope
 
 - Photograph or verbally confirm current servo power wiring state before any software probe.
-- SKK reported four servos are physically plugged into the servo HAT and confirmed connector orientation is correct: each servo's signal/V+/ground alignment matches the HAT header. Servo rail power state and PWM output remain gated until explicitly verified.
+- SKK reported four servos are physically plugged into servo HAT channels `0` through `3` and confirmed connector orientation is correct: each servo's signal/V+/ground alignment matches the HAT header. Per-leg/body mapping is not yet identified; PWM output remains gated to explicitly approved single-channel tests.
 - Confirm PCA9685/I2C addresses already visible on bus 1 and identify expected board(s).
 - SKK reported the servo `V+` rail is currently plugged into the Adafruit servo-HAT wall AC/DC converter: 5V 2A / 2000mA switching power supply, UL Listed. Voltage/current rating and present connection are now identified; supply polarity/common-ground assumptions, current draw under load, cutoff access, channel map, and motion safety remain gated.
 - Safe no-motion probe on Dinergate confirmed `leva` has `i2c` group access and `/dev/i2c-1` is `root:i2c` `crw-rw----`; non-sudo `i2cdetect -y 1` works.
@@ -191,6 +191,27 @@ PY
 
 Perform one supervised single-channel neutral-pulse test only after SKK explicitly approves physical motion.
 
+#### Attempt log
+
+- 2026-07-24: SKK approved one unloaded single-servo neutral pulse on PCA9685 channel `0` and confirmed hand near power cutoff. Command targeted `50 Hz`, `1500 µs`, `0.75 s`, computed duty cycle `4915`.
+- The attempt aborted before the neutral pulse was applied: setting `pca.frequency = 50` raised `OSError: [Errno 121] Remote I/O error` from the I2C write path. Cleanup wrote channel `0` duty cycle `0`, confirmed `CHANNEL_0_PWM_OFF_CONFIRMED`, and `pca.deinit()` completed. Do not assume the servo received a neutral pulse.
+- Follow-up no-motion diagnostic showed I2C address `0x40` still present, `PCA_CONSTRUCT_OK`, `frequency_read_hz=50.0288`, `PCA_DEINIT_OK`, and no channel writes during diagnostic. This suggests the failed frequency write may have partially taken effect, but motion testing remains blocked pending operator observation and explicit retry approval.
+- SKK reported no visible movement observed from the channel `0` attempt. Treat DG-003 as not yet successfully actuated.
+- 2026-07-24 reduced retry used slightly different settings with explicit approval: did not set frequency again, read existing frequency as `50.0288 Hz`, computed channel `0` neutral duty cycle `4918` for `1500 µs`, held it for `0.5 s`, then wrote channel `0` duty cycle `0` and deinitialized. Command completed successfully with `CHANNEL_0_NEUTRAL_PULSE_ON`, `CHANNEL_0_PWM_OFF`, `CHANNEL_0_PWM_OFF_CONFIRMED`, `PCA9685_DEINIT_OK`, and `DG003_REDUCED_RETRY_DONE`. SKK reported no visible movement after the successful software-side retry; treat physical actuation as still unconfirmed.
+- 2026-07-24 slightly larger channel `0` retry ran with SKK watching: frequency was not set again, existing frequency read as `50.0288 Hz`, command sent `1500 µs` neutral for `0.25 s` then `1600 µs` for `0.75 s`, computed duty cycles `4918` and `5246`, then wrote channel `0` duty cycle `0` and deinitialized. Command completed successfully with `CHANNEL_0_NEUTRAL_ON`, `CHANNEL_0_1600US_ON`, `CHANNEL_0_PWM_OFF_CONFIRMED`, `PCA9685_DEINIT_OK`, and `DG003_SLIGHTLY_LARGER_DONE`. SKK reported no visible movement; physical actuation remains unconfirmed despite successful software-side PWM write.
+- 2026-07-24 channel-identification sweep was approved for channels `0` through `3` using `1500 µs` for `0.2 s` then `1600 µs` for `0.6 s` per channel, frequency read only (`50.0288 Hz`), no frequency set. Channel `0` sequence completed (`NEUTRAL_ON`, `1600US_ON`, `PWM_OFF`), but the sweep aborted at channel `1` neutral write with `OSError: [Errno 121] Remote I/O error`. Cleanup attempted all channels; channel `0` off confirmation also hit `Errno 121`, while channels `1`, `2`, and `3` off confirmations and `pca.deinit()` completed. Follow-up no-motion diagnostic showed `0x40` still present, `PCA_CONSTRUCT_OK`, `frequency_read_hz=50.0288`, `PCA_DEINIT_OK`, and no channel writes. SKK observed no movement from any servo. Treat channel sweep as failed/incomplete; stop further motion until electrical/power path is inspected.
+- SKK provided Adafruit Servo HAT documentation URL: <https://learn.adafruit.com/adafruit-16-channel-pwm-servo-hat-for-raspberry-pi/overview>. User reports soldering appears correct by the documentation.
+- Adafruit docs confirm the HAT has separate Raspberry Pi/VCC logic power and 5-6V `V+` servo power; use either the 2.1mm DC jack or terminal block, not both; brown/black ground wire belongs on the bottom row and yellow/white signal wire on the top row; 5V 2A is documented as suitable for up to perhaps 4 servos.
+- No-motion I2C stability check after the failed sweep showed eight consecutive `i2cdetect -y 1` scans with `0x40_PRESENT`; recent kernel log query for I2C/PCA/voltage/brownout hints returned no matching lines visible to the `leva` user.
+- SKK measured approximately `5V DC` between the servo header middle pin (`V+`/red wire) and bottom pin (`GND`/brown-black wire), confirming servo rail power is reaching the headers.
+- SKK and Leva-prime completed an independent SSH/hardware investigation: repeated `i2cdetect`, `i2cset`, read/write verify loops, `i2ctransfer` five-byte writes, and a custom `smbus2`/Linux `I2C_RDWR` PCA9685 driver successfully drove servo motion for 500 movement cycles / 2000 servo writes with zero failures. The Adafruit ServoKit/Blinka/PureIO path reproduced intermittent `OSError: [Errno 121] Remote I/O error` under both Python 3.14 and Python 3.13. Engineering conclusion: hardware, servo power, Sense HAT coexistence, and soldering are not indicated as root cause; avoid `adafruit_servokit` for Dinergate production servo control and implement a lightweight `smbus2` PCA9685 driver with explicit register control, calibration, angle limits, neutral/off handling, graceful shutdown, and retry logic.
+- After servos were plugged back into channels `0-3`, a no-motion preflight showed `0x40` still present on I2C bus 1, but `smbus2` was not installed in either system `python3` or `~/dinergate-venv`. Installed `smbus2==0.6.1` into `~/dinergate-venv` for Hermes-run custom-driver servo tests.
+- 2026-07-24 custom `smbus2`/Linux `I2C_RDWR` channel `0` conservative test ran with SKK watching. It did not use Adafruit ServoKit/Blinka/PureIO and did not set frequency; it read `MODE1=0x20`, `MODE2=0x04`, `PRESCALE=121`, estimated frequency `50.0288 Hz`, computed counts `307` for `1500 µs` and `328` for `1600 µs`, wrote channel `0` neutral for `0.25 s`, channel `0` `1600 µs` for `0.75 s`, confirmed channel `0` off, restored mode registers, and exited `0`. SKK reported no visible movement.
+- 2026-07-24 SKK requested Sense HAT LED timing cue. First LED-cued custom-driver attempt flashed the Sense HAT, read PCA9685 registers, then aborted before any channel write during a mode-register write with `OSError: [Errno 121] Remote I/O error`; Sense HAT LEDs were cleared. Follow-up no-motion diagnostic showed `0x40` present, `MODE1=0x20`, `MODE2=0x04`, `PRESCALE=0x79`, channel `0` off registers `LED0_OFF_L=0x00`, `LED0_OFF_H=0x10`, and no channel writes during diagnostic.
+- 2026-07-24 second LED-cued custom-driver test avoided all PCA9685 mode-register writes and only wrote channel `0`: blue Sense HAT countdown, green during `1500 µs`, white during `1600 µs`, red during channel-off cleanup, then LED clear. It read `PRESCALE=121`, estimated frequency `50.0288 Hz`, computed counts `307`/`328`, sent channel `0` neutral and `1600 µs`, confirmed off, cleared LEDs, and exited `0`. SKK reported a tentative very small twitch on attempt 2; treat physical actuation on channel `0` as observed but weak/tentative, not yet calibrated.
+- 2026-07-24 LED-cued bidirectional channel `0` test ran with SKK watching: blue countdown, green `1500 µs` for `0.5 s`, white `1700 µs` for `1.0 s`, then intended yellow `1300 µs` for `1.0 s`. It used custom `smbus2`/Linux `I2C_RDWR`, no mode-register writes, and only channel `0`. Counts were `307`/`348`/`266`; green and white phases completed, but the yellow `1300 µs` write failed with `OSError: [Errno 121] Remote I/O error`. Cleanup confirmed channel `0` off and cleared Sense HAT LEDs. Follow-up no-motion diagnostic showed `0x40` present, `MODE1=0x20`, `MODE2=0x04`, `PRESCALE=0x79`, and channel `0` off registers `LED0_ON_L=0x00`, `LED0_ON_H=0x00`, `LED0_OFF_L=0x00`, `LED0_OFF_H=0x10`. SKK confirmed visible servo movement during this test; channel `0` physical actuation is confirmed, though the negative-offset leg of the test did not execute.
+- 2026-07-24 SKK approved an easier-to-see LED-cued channels `0-3` test, approximately `45°`-class rather than endpoint motion: per channel, green `1500 µs` for `0.4 s`, white `1750 µs` for `0.9 s`, yellow `1250 µs` for `0.9 s`, red/off cleanup, using custom `smbus2`/Linux `I2C_RDWR`, no mode-register writes, and up to 3 retries per write. Counts were `307`/`359`/`256`. Channel `0` completed all three movement phases and off cleanup; SKK confirmed channel `0` visibly moved. Initial channel `1` off write failed 3/3, then channel `1` `1500 µs` write failed 3/3; channels `2-3` were not movement-tested because the script aborted at channel `1`. Cleanup confirmed channel `0`, `2`, and `3` off; channel `1` off write continued to fail and channel `1` registers could not be read afterward, though no successful channel `1` movement write occurred. A later off-recovery attempt wrote off successfully to channels `0`, `2`, and `3`; channel `1` off and readback still failed 5/5, and channel `3` readback also intermittently failed. Treat channel `0` as physically validated with visible movement; stop multi-channel movement until the exact proven Leva-prime driver/register sequence is integrated and channel `1` I2C failures are understood.
+
 #### Required gates before execution
 
 - SKK confirms hand is near the Adafruit 5V supply cutoff/unplug point.
@@ -205,6 +226,41 @@ Perform one supervised single-channel neutral-pulse test only after SKK explicit
 - No gait, standing, walking, or linkage-loaded motion.
 - No repeated sweeps.
 - No autonomous movement.
+
+### DG-004 — Project-owned smbus2 PCA9685 servo backend
+
+**Status:** Implemented / verified locally and target no-motion smoke passed
+**Owner:** SKK / Leva coordination
+**Source:** DG-003 channel `0` validation and ServoKit/Blinka/PureIO `Errno 121` investigation
+
+#### Objective
+
+Replace the Adafruit ServoKit/Blinka/PureIO runtime actuator path with a small project-owned PCA9685 register backend using `smbus2` and Linux `I2C_RDWR`, while preserving mock-first defaults and explicit servo-output safety gates.
+
+#### Implementation notes
+
+- Reworked `dinergate_robot.servo_backend` so hardware output uses `Smbus2Pca9685ServoBackend` and `Smbus2Pca9685Transport`; `Pca9685ServoBackend` remains a compatibility alias to the smbus2 backend.
+- Hardware construction opens the transport only after both gates pass (`use_mock_hardware=false` and `enable_servo_output=true`) and does not write PCA9685 registers during construction.
+- Runtime motion writes only configured channel LED registers (`LEDn_ON/OFF` payloads), avoiding ServoKit/Blinka/PureIO and avoiding unnecessary PCA9685 mode-register writes.
+- Added `pulse_us_to_tick_count()` for 12-bit PCA9685 counts; tests lock the bench-observed values for `PRESCALE=121` / `50.0288 Hz`: `1500 µs -> 307`, `1600 µs -> 328`, `1750 µs -> 359`, `1250 µs -> 256`.
+- Added per-write retry/backoff and `ServoWriteError` on retry exhaustion.
+- Added `all_off()` / `off_channel()` cleanup paths and changed `deinit()` to attempt configured-channel off cleanup before closing transport.
+- Added servo controller parameters for `i2c_bus`, `write_retries`, and `retry_delay_s`; config keeps defaults mock/disarmed.
+- Added `smbus2` to Python package install requirements.
+
+#### Local / target verification
+
+- 2026-07-24 local verification after implementation:
+  - `python3 -m compileall -q ros2_ws/src/dinergate_robot`
+  - `python3 -m pytest ros2_ws/src/dinergate_robot/test -q`
+  - Result: `17 passed in 0.03s`.
+- 2026-07-24 target no-motion smoke copied the new `servo_backend.py` temporarily to `/tmp` on Dinergate and ran it in `~/dinergate-venv` without opening I2C transport or sending channel writes. Output confirmed `TARGET_SMBUS2_OK 0.6.1`, `TARGET_MOCK_BACKEND_OK (1500, 1500, 1500, 1500)`, `TARGET_CLOSED_GATE_REFUSED_OK`, `NO_I2C_TRANSPORT_CREATED`, and `NO_PCA9685_CHANNEL_WRITES_SENT`; temporary file removed afterward.
+
+#### Safety notes
+
+- Default config remains non-actuating: `use_mock_hardware: true`, `enable_servo_output: false`.
+- Do not run further multi-channel motion from ad-hoc snippets; use the repo backend/test utility path after target no-motion smoke validates module import and safety gates.
+- Channel `0` is physically validated with visible movement; channels `1-3` are not validated and channel `1` showed repeated I2C failures in ad-hoc tests.
 
 ## In Progress
 

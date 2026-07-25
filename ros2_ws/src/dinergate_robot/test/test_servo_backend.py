@@ -10,44 +10,45 @@ sys.path.insert(0, str(PACKAGE_ROOT))
 
 from dinergate_robot.servo_backend import (  # noqa: E402
     MockServoBackend,
-    Pca9685ServoBackend,
     ServoBackendConfig,
     ServoConfigurationError,
     ServoSafetyError,
+    ServoWriteError,
+    Smbus2Pca9685ServoBackend,
     build_servo_backend,
     pulse_us_to_duty_cycle,
+    pulse_us_to_tick_count,
 )
 
 
-class FakeChannel:
-    def __init__(self):
+class FakeTransport:
+    def __init__(self, _bus_number=1, *, fail_labels=None):
         self.writes = []
+        self.reads = []
+        self.closed = False
+        self.failures_before_success = dict(fail_labels or {})
+        self.registers = {0xFE: 121}
 
-    @property
-    def duty_cycle(self):
-        return self.writes[-1] if self.writes else 0
+    def write(self, address, payload):
+        key = tuple(payload)
+        remaining = self.failures_before_success.get(key, 0)
+        if remaining > 0:
+            self.failures_before_success[key] = remaining - 1
+            raise OSError(121, "Remote I/O error")
+        self.writes.append((address, list(payload)))
+        if len(payload) == 2:
+            self.registers[payload[0]] = payload[1]
+        elif len(payload) == 5:
+            base = payload[0]
+            for index, value in enumerate(payload[1:]):
+                self.registers[base + index] = value
 
-    @duty_cycle.setter
-    def duty_cycle(self, value):
-        self.writes.append(value)
+    def read_register(self, address, register):
+        self.reads.append((address, register))
+        return self.registers.get(register, 0)
 
-
-class FakePca:
-    def __init__(self):
-        self.channels = [FakeChannel() for _ in range(16)]
-        self.frequency_writes = []
-        self.deinit_called = False
-
-    @property
-    def frequency(self):
-        return self.frequency_writes[-1] if self.frequency_writes else 0
-
-    @frequency.setter
-    def frequency(self, value):
-        self.frequency_writes.append(value)
-
-    def deinit(self):
-        self.deinit_called = True
+    def close(self):
+        self.closed = True
 
 
 def test_default_backend_is_mock_and_inert():
@@ -58,51 +59,99 @@ def test_default_backend_is_mock_and_inert():
     assert backend.last_pulses_us == (1500, 1500, 1500, 1500)
 
 
-def test_hardware_requires_explicit_output_gate_before_factories_run():
+def test_hardware_requires_explicit_output_gate_before_transport_runs():
     called = False
 
-    def forbidden_i2c_factory():
+    def forbidden_transport_factory(_bus_number):
         nonlocal called
         called = True
-        raise AssertionError("I2C factory must not run when safety gate is closed")
+        raise AssertionError("transport factory must not run when safety gate is closed")
 
     config = ServoBackendConfig(use_mock_hardware=False, enable_servo_output=False)
 
     with pytest.raises(ServoSafetyError):
-        build_servo_backend(config, i2c_factory=forbidden_i2c_factory)
+        build_servo_backend(config, transport_factory=forbidden_transport_factory)
     assert called is False
 
 
-def test_hardware_backend_constructs_only_after_both_gates():
-    fake_pca = FakePca()
+def test_hardware_backend_constructs_only_after_both_gates_without_register_writes():
+    fake_transport = FakeTransport()
     config = ServoBackendConfig(use_mock_hardware=False, enable_servo_output=True)
 
-    backend = build_servo_backend(
-        config,
-        i2c_factory=lambda: object(),
-        pca_factory=lambda _i2c, address: fake_pca,
-    )
+    backend = build_servo_backend(config, transport_factory=lambda _bus: fake_transport)
 
-    assert isinstance(backend, Pca9685ServoBackend)
-    assert fake_pca.frequency_writes == [50]
-    assert all(channel.writes == [] for channel in fake_pca.channels)
+    assert isinstance(backend, Smbus2Pca9685ServoBackend)
+    assert fake_transport.writes == []
     backend.deinit()
-    assert fake_pca.deinit_called is True
+    assert fake_transport.writes == [
+        (0x40, [0x06, 0, 0, 0, 0x10]),
+        (0x40, [0x0A, 0, 0, 0, 0x10]),
+        (0x40, [0x0E, 0, 0, 0, 0x10]),
+        (0x40, [0x12, 0, 0, 0, 0x10]),
+    ]
+    assert fake_transport.closed is True
 
 
 def test_channel_writes_require_explicit_write_angles_call():
-    fake_pca = FakePca()
+    fake_transport = FakeTransport()
     backend = build_servo_backend(
         ServoBackendConfig(use_mock_hardware=False, enable_servo_output=True),
-        i2c_factory=lambda: object(),
-        pca_factory=lambda _i2c, _address: fake_pca,
+        transport_factory=lambda _bus: fake_transport,
     )
 
     backend.write_angles([0.0, 0.0, 0.0, 0.0])
 
-    expected = pulse_us_to_duty_cycle(1500, 50)
-    assert [fake_pca.channels[index].writes for index in range(4)] == [[expected]] * 4
-    assert all(channel.writes == [] for channel in fake_pca.channels[4:])
+    expected_count = pulse_us_to_tick_count(1500, 50)
+    expected_payloads = [
+        (0x40, [0x06, 0, 0, expected_count & 0xFF, expected_count >> 8]),
+        (0x40, [0x0A, 0, 0, expected_count & 0xFF, expected_count >> 8]),
+        (0x40, [0x0E, 0, 0, expected_count & 0xFF, expected_count >> 8]),
+        (0x40, [0x12, 0, 0, expected_count & 0xFF, expected_count >> 8]),
+    ]
+    assert fake_transport.writes == expected_payloads
+
+
+def test_pulse_count_matches_bench_observed_counts():
+    frequency_hz = 25_000_000 / (4096 * (121 + 1))
+
+    assert pulse_us_to_tick_count(1500, frequency_hz) == 307
+    assert pulse_us_to_tick_count(1600, frequency_hz) == 328
+    assert pulse_us_to_tick_count(1750, frequency_hz) == 359
+    assert pulse_us_to_tick_count(1250, frequency_hz) == 256
+
+
+def test_retries_transient_i2c_write_failure():
+    expected_count = pulse_us_to_tick_count(1500, 50)
+    payload = [0x06, 0, 0, expected_count & 0xFF, expected_count >> 8]
+    fake_transport = FakeTransport(fail_labels={tuple(payload): 2})
+    backend = Smbus2Pca9685ServoBackend(
+        [ServoBackendConfig().calibrations()[0]],
+        transport_factory=lambda _bus: fake_transport,
+        write_retries=3,
+        retry_delay_s=0,
+    )
+
+    backend.write_angles([0.0])
+
+    assert fake_transport.writes == [(0x40, payload)]
+    assert backend.write_log == [(3, payload)]
+
+
+def test_raises_after_retry_exhaustion():
+    expected_count = pulse_us_to_tick_count(1500, 50)
+    payload = [0x06, 0, 0, expected_count & 0xFF, expected_count >> 8]
+    fake_transport = FakeTransport(fail_labels={tuple(payload): 3})
+    backend = Smbus2Pca9685ServoBackend(
+        [ServoBackendConfig().calibrations()[0]],
+        transport_factory=lambda _bus: fake_transport,
+        write_retries=3,
+        retry_delay_s=0,
+    )
+
+    with pytest.raises(ServoWriteError):
+        backend.write_angles([0.0])
+
+    assert fake_transport.writes == []
 
 
 def test_rejects_mismatched_calibration_lengths():
@@ -113,14 +162,17 @@ def test_rejects_mismatched_calibration_lengths():
 
 
 def test_rejects_out_of_range_angle_before_pwm_write():
-    fake_pca = FakePca()
+    fake_transport = FakeTransport()
     backend = build_servo_backend(
         ServoBackendConfig(use_mock_hardware=False, enable_servo_output=True),
-        i2c_factory=lambda: object(),
-        pca_factory=lambda _i2c, _address: fake_pca,
+        transport_factory=lambda _bus: fake_transport,
     )
 
     with pytest.raises(ServoConfigurationError):
         backend.write_angles([1.0, 0.0, 0.0, 0.0])
 
-    assert all(channel.writes == [] for channel in fake_pca.channels)
+    assert fake_transport.writes == []
+
+
+def test_legacy_duty_cycle_conversion_remains_available():
+    assert pulse_us_to_duty_cycle(1500, 50) == 4915

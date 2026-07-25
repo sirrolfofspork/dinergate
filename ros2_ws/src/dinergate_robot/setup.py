@@ -14,7 +14,7 @@ setup(
         ("share/" + package_name + "/config", glob("config/*.yaml")),
         ("share/" + package_name + "/launch", glob("launch/*.launch.py")),
     ],
-    install_requires=["setuptools"],
+    install_requires=["setuptools", "smbus2"],
     zip_safe=True,
     maintainer="Dinergate maintainers",
     maintainer_email="maintainer@example.invalid",

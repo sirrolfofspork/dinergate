@@ -24,6 +24,9 @@ class ServoController(Node):
         self.declare_parameter("direction", [1, -1, 1, -1])
         self.declare_parameter("pca9685_address", 0x40)
         self.declare_parameter("pwm_frequency_hz", 50)
+        self.declare_parameter("i2c_bus", 1)
+        self.declare_parameter("write_retries", 3)
+        self.declare_parameter("retry_delay_s", 0.05)
         self.last_target = self.get_clock().now()
         self.state = self.create_publisher(String, "/dinergate/servo_state", 10)
         self.backend = self._build_backend()
@@ -48,6 +51,9 @@ class ServoController(Node):
             direction=list(self.get_parameter("direction").value),
             pca9685_address=int(self.get_parameter("pca9685_address").value),
             pwm_frequency_hz=int(self.get_parameter("pwm_frequency_hz").value),
+            i2c_bus=int(self.get_parameter("i2c_bus").value),
+            write_retries=int(self.get_parameter("write_retries").value),
+            retry_delay_s=float(self.get_parameter("retry_delay_s").value),
         )
         try:
             return build_servo_backend(config)

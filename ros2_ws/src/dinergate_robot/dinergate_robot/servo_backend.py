@@ -5,18 +5,31 @@ The default path is deliberately inert. Real PCA9685 output requires both:
 * ``use_mock_hardware`` set to ``False`` by the caller, and
 * ``enable_servo_output`` set to ``True``.
 
-Importing this module, constructing the mock backend, or rejecting unsafe hardware
-configuration does not touch I2C and cannot command PWM. The hardware backend only
-imports Blinka/PCA9685 dependencies after the explicit safety gate has passed.
+Hardware output uses a small project-owned PCA9685 register driver over
+``smbus2``/Linux ``I2C_RDWR``. The Adafruit ServoKit/Blinka/PureIO path is
+intentionally avoided because bench testing on Dinergate reproduced
+intermittent ``OSError: [Errno 121] Remote I/O error`` there while direct
+I2C_RDWR writes moved servos successfully.
+
+Importing this module, constructing the mock backend, or rejecting unsafe
+hardware configuration does not touch I2C and cannot command PWM. The hardware
+backend only imports ``smbus2`` after the explicit safety gate has passed, and
+constructing it does not write PCA9685 registers. Servo output happens only via
+explicit write calls or shutdown cleanup.
 """
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
-from typing import Any, Callable, Optional, Protocol, Sequence
+from typing import Callable, Optional, Protocol, Sequence
 
 PCA9685_FULL_SCALE = 0xFFFF
 PCA9685_TICKS = 4096
+PCA9685_LED0_ON_L = 0x06
+PCA9685_PRE_SCALE = 0xFE
+PCA9685_DEFAULT_OSCILLATOR_HZ = 25_000_000
+PCA9685_FULL_OFF_BIT = 0x10
 
 
 class ServoSafetyError(RuntimeError):
@@ -25,6 +38,26 @@ class ServoSafetyError(RuntimeError):
 
 class ServoConfigurationError(ValueError):
     """Raised when channel/calibration arrays are invalid."""
+
+
+class ServoWriteError(IOError):
+    """Raised when a PCA9685 register write fails after configured retries."""
+
+
+class Pca9685Transport(Protocol):
+    """Minimal PCA9685 transport used by the hardware backend."""
+
+    def write(self, address: int, payload: Sequence[int]) -> None:
+        """Write a PCA9685 register payload."""
+        ...
+
+    def read_register(self, address: int, register: int) -> int:
+        """Read one PCA9685 register."""
+        ...
+
+    def close(self) -> None:
+        """Release transport resources."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -64,6 +97,9 @@ class ServoBackendConfig:
     direction: Sequence[int] = (1, -1, 1, -1)
     pca9685_address: int = 0x40
     pwm_frequency_hz: int = 50
+    i2c_bus: int = 1
+    write_retries: int = 3
+    retry_delay_s: float = 0.05
 
     def calibrations(self) -> tuple[ServoCalibration, ...]:
         arrays: tuple[Sequence[object], ...] = (
@@ -96,6 +132,12 @@ class ServoBackendConfig:
                     direction=int(direction),
                 )
             )
+        if self.pwm_frequency_hz <= 0:
+            raise ServoConfigurationError("PWM frequency must be positive")
+        if self.write_retries < 1:
+            raise ServoConfigurationError("write_retries must be at least 1")
+        if self.retry_delay_s < 0:
+            raise ServoConfigurationError("retry_delay_s must not be negative")
         return tuple(calibrations)
 
 
@@ -104,6 +146,10 @@ class ServoBackend(Protocol):
 
     def write_angles(self, angles_rad: Sequence[float]) -> None:
         """Write a full joint target set."""
+        ...
+
+    def all_off(self) -> None:
+        """Disable PWM output for all configured channels."""
         ...
 
     def deinit(self) -> None:
@@ -118,6 +164,7 @@ class MockServoBackend:
         self.calibrations = tuple(calibrations)
         self.last_angles_rad: Optional[tuple[float, ...]] = None
         self.last_pulses_us: Optional[tuple[int, ...]] = None
+        self.off_calls = 0
 
     def write_angles(self, angles_rad: Sequence[float]) -> None:
         if len(angles_rad) != len(self.calibrations):
@@ -126,12 +173,43 @@ class MockServoBackend:
         self.last_angles_rad = tuple(float(angle) for angle in angles_rad)
         self.last_pulses_us = pulses
 
+    def all_off(self) -> None:
+        self.off_calls += 1
+
     def deinit(self) -> None:
         return None
 
 
+class Smbus2Pca9685Transport:
+    """PCA9685 transport using smbus2's Linux I2C_RDWR path."""
+
+    def __init__(self, bus_number: int = 1):
+        from smbus2 import SMBus, i2c_msg  # type: ignore[import-not-found]
+
+        self._bus = SMBus(int(bus_number))
+        self._i2c_msg = i2c_msg
+
+    def write(self, address: int, payload: Sequence[int]) -> None:
+        self._bus.i2c_rdwr(self._i2c_msg.write(int(address), [int(value) & 0xFF for value in payload]))
+
+    def read_register(self, address: int, register: int) -> int:
+        self.write(address, [register])
+        read = self._i2c_msg.read(int(address), 1)
+        self._bus.i2c_rdwr(read)
+        return list(read)[0]
+
+    def close(self) -> None:
+        close = getattr(self._bus, "close", None)
+        if callable(close):
+            close()
+
+
 def pulse_us_to_duty_cycle(pulse_us: int, frequency_hz: int) -> int:
-    """Convert a hobby-servo pulse width to PCA9685 16-bit duty cycle."""
+    """Convert a hobby-servo pulse width to a PCA9685 16-bit duty cycle.
+
+    Kept for compatibility with older tests and documentation. The smbus2
+    backend uses 12-bit PCA9685 counts via ``pulse_us_to_tick_count``.
+    """
 
     if frequency_hz <= 0:
         raise ServoConfigurationError("PWM frequency must be positive")
@@ -140,8 +218,24 @@ def pulse_us_to_duty_cycle(pulse_us: int, frequency_hz: int) -> int:
     return max(0, min(PCA9685_FULL_SCALE, int(duty)))
 
 
-class Pca9685ServoBackend:
-    """Hardware backend for PCA9685 output after explicit safety gates."""
+def pulse_us_to_tick_count(pulse_us: int, frequency_hz: float) -> int:
+    """Convert a hobby-servo pulse width to a 12-bit PCA9685 off count."""
+
+    if frequency_hz <= 0:
+        raise ServoConfigurationError("PWM frequency must be positive")
+    period_us = 1_000_000 / float(frequency_hz)
+    ticks = round((int(pulse_us) / period_us) * PCA9685_TICKS)
+    return max(0, min(PCA9685_TICKS - 1, int(ticks)))
+
+
+class Smbus2Pca9685ServoBackend:
+    """Hardware backend for PCA9685 output after explicit safety gates.
+
+    The constructor opens the I2C transport but does not write any PCA9685
+    registers. Runtime writes are limited to the LEDn channel registers for the
+    configured channels. This mirrors the bench-proven pattern that moved
+    Dinergate channel 0 without using ServoKit/Blinka/PureIO.
+    """
 
     def __init__(
         self,
@@ -149,43 +243,105 @@ class Pca9685ServoBackend:
         *,
         address: int = 0x40,
         frequency_hz: int = 50,
-        i2c_factory: Optional[Callable[[], Any]] = None,
-        pca_factory: Optional[Callable[[Any, int], Any]] = None,
+        i2c_bus: int = 1,
+        write_retries: int = 3,
+        retry_delay_s: float = 0.05,
+        transport_factory: Optional[Callable[[int], Pca9685Transport]] = None,
+        sleep: Callable[[float], None] = time.sleep,
     ):
         self.calibrations = tuple(calibrations)
+        self.address = int(address)
         self.frequency_hz = int(frequency_hz)
+        self.write_retries = int(write_retries)
+        self.retry_delay_s = float(retry_delay_s)
+        self._sleep = sleep
         if self.frequency_hz <= 0:
             raise ServoConfigurationError("PWM frequency must be positive")
-        if i2c_factory is None or pca_factory is None:
-            import board  # type: ignore[import-not-found]
-            import busio  # type: ignore[import-not-found]
-            from adafruit_pca9685 import PCA9685  # type: ignore[import-not-found]
+        if self.write_retries < 1:
+            raise ServoConfigurationError("write_retries must be at least 1")
+        if self.retry_delay_s < 0:
+            raise ServoConfigurationError("retry_delay_s must not be negative")
+        if transport_factory is None:
+            transport_factory = Smbus2Pca9685Transport
+        self.transport = transport_factory(int(i2c_bus))
+        self.write_log: list[tuple[int, list[int]]] = []
+        self.last_pulses_us: Optional[tuple[int, ...]] = None
 
-            i2c_factory = lambda: busio.I2C(board.SCL, board.SDA)
-            pca_factory = lambda i2c, pca_address: PCA9685(i2c, address=pca_address)
-        self.i2c = i2c_factory()
-        self.pca = pca_factory(self.i2c, int(address))
-        self.pca.frequency = self.frequency_hz
+    def _channel_base(self, channel: int) -> int:
+        if channel < 0 or channel > 15:
+            raise ServoConfigurationError(f"PCA9685 channel out of range: {channel}")
+        return PCA9685_LED0_ON_L + 4 * int(channel)
+
+    def _write_with_retry(self, payload: Sequence[int], label: str) -> None:
+        last_error: Optional[Exception] = None
+        for attempt in range(1, self.write_retries + 1):
+            try:
+                payload_list = [int(value) & 0xFF for value in payload]
+                self.transport.write(self.address, payload_list)
+                self.write_log.append((attempt, payload_list))
+                return
+            except OSError as exc:
+                last_error = exc
+                if attempt < self.write_retries:
+                    self._sleep(self.retry_delay_s * attempt)
+        raise ServoWriteError(
+            f"PCA9685 write failed for {label} after {self.write_retries} attempt(s)"
+        ) from last_error
+
+    def write_pulse_us(self, channel: int, pulse_us: int) -> None:
+        """Write a pulse width to one PCA9685 channel."""
+
+        tick_count = pulse_us_to_tick_count(int(pulse_us), self.frequency_hz)
+        base = self._channel_base(int(channel))
+        payload = [base, 0, 0, tick_count & 0xFF, (tick_count >> 8) & 0x0F]
+        self._write_with_retry(payload, f"channel {channel} pulse {pulse_us}us")
+
+    def off_channel(self, channel: int) -> None:
+        """Disable PWM output for one PCA9685 channel."""
+
+        base = self._channel_base(int(channel))
+        payload = [base, 0, 0, 0, PCA9685_FULL_OFF_BIT]
+        self._write_with_retry(payload, f"channel {channel} off")
 
     def write_angles(self, angles_rad: Sequence[float]) -> None:
         if len(angles_rad) != len(self.calibrations):
             raise ServoConfigurationError("target count does not match calibration count")
-        for calibration, angle in zip(self.calibrations, angles_rad):
-            pulse_us = calibration.pulse_for_angle(float(angle))
-            duty_cycle = pulse_us_to_duty_cycle(pulse_us, self.frequency_hz)
-            self.pca.channels[calibration.channel].duty_cycle = duty_cycle
+        pulses = tuple(cal.pulse_for_angle(float(angle)) for cal, angle in zip(self.calibrations, angles_rad))
+        for calibration, pulse_us in zip(self.calibrations, pulses):
+            self.write_pulse_us(calibration.channel, pulse_us)
+        self.last_pulses_us = pulses
+
+    def all_off(self) -> None:
+        first_error: Optional[Exception] = None
+        for calibration in self.calibrations:
+            try:
+                self.off_channel(calibration.channel)
+            except Exception as exc:  # keep trying every channel before reporting
+                if first_error is None:
+                    first_error = exc
+        if first_error is not None:
+            raise first_error
+
+    def read_prescale(self) -> int:
+        """Read PCA9685 prescale for diagnostics; does not command PWM."""
+
+        return int(self.transport.read_register(self.address, PCA9685_PRE_SCALE))
 
     def deinit(self) -> None:
-        deinit = getattr(self.pca, "deinit", None)
-        if callable(deinit):
-            deinit()
+        try:
+            self.all_off()
+        finally:
+            self.transport.close()
+
+
+# Backward-compatible name for the production hardware backend.
+Pca9685ServoBackend = Smbus2Pca9685ServoBackend
 
 
 def build_servo_backend(
     config: ServoBackendConfig,
     *,
-    i2c_factory: Optional[Callable[[], Any]] = None,
-    pca_factory: Optional[Callable[[Any, int], Any]] = None,
+    transport_factory: Optional[Callable[[int], Pca9685Transport]] = None,
 ) -> ServoBackend:
     """Build a servo backend, refusing hardware unless both safety gates pass."""
 
@@ -197,10 +353,12 @@ def build_servo_backend(
             "Real PCA9685 output requires enable_servo_output=true in addition to "
             "use_mock_hardware=false"
         )
-    return Pca9685ServoBackend(
+    return Smbus2Pca9685ServoBackend(
         calibrations,
         address=config.pca9685_address,
         frequency_hz=config.pwm_frequency_hz,
-        i2c_factory=i2c_factory,
-        pca_factory=pca_factory,
+        i2c_bus=config.i2c_bus,
+        write_retries=config.write_retries,
+        retry_delay_s=config.retry_delay_s,
+        transport_factory=transport_factory,
     )
