@@ -264,7 +264,7 @@ Replace the Adafruit ServoKit/Blinka/PureIO runtime actuator path with a small p
 
 ### DG-005 — LED-cued repo-owned servo bench utility
 
-**Status:** Implemented / awaiting supervised motion approval
+**Status:** Implemented / first supervised motion run completed partially
 **Owner:** SKK / Leva coordination
 **Source:** DG-004 recommendation to replace haunted SSH snippets with an instrumented repo utility
 
@@ -290,11 +290,20 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
   - Result: `23 passed in 0.05s`.
 - Target no-motion refusal smoke copied the package files temporarily to `/tmp/dg_bench` on Dinergate, ran `python -m dinergate_robot.servo_bench_test --channels 0,1,2,3 --no-led` without `--enable-motion`, and confirmed `REFUSING_MOTION: pass --enable-motion after bench safety gates are satisfied`; temporary files removed afterward.
 
-#### Motion gate before running
+#### Motion run log
+
+- 2026-07-24 SKK selected “I’m watching, cutoff ready — run channels 0–3 with LED cue now.” The committed utility was copied temporarily to `/tmp/dg_bench` on Dinergate and run with `--enable-motion --channels 0,1,2,3 --neutral-us 1500 --positive-us 1750 --negative-us 1250 --neutral-hold-s 0.4 --offset-hold-s 0.9 --write-retries 3 --retry-delay-s 0.05`.
+- Channel `0` completed the full LED-cued sequence: blue countdown, green `1500 µs` (`tick_count=307`), white `1750 µs` (`tick_count=358`), yellow `1250 µs` (`tick_count=256`), and red/off cleanup with `CHANNEL_0_PWM_OFF_CONFIRMED`.
+- Channel `1` began at green `1500 µs` but aborted with `ServoWriteError: PCA9685 write failed for channel 1 pulse 1500us after 3 attempt(s)`. Channels `2-3` were not movement-tested because the utility stopped at channel `1`.
+- SKK reported only channel `0` visibly moved during this supervised run; no channel `1` movement was observed.
+- Cleanup after abort reported `CHANNEL_0_CLEANUP_OFF_OK`, `CHANNEL_1_CLEANUP_OFF_FAIL ServoWriteError`, `CHANNEL_2_CLEANUP_OFF_OK`, `CHANNEL_3_CLEANUP_OFF_OK`, and `SENSE_HAT_LEDS_CLEARED`. The utility exited `1` with `completed_channels=1/4`.
+- Post-abort no-motion diagnostic showed `MODE1=0x20`, `MODE2=0x04`, `PRESCALE=0x79`; channel `0` and `2` registers read as full-off (`off_h=0x10`), while channel `1` register read at `0x0a` and channel `3` register read at `0x14` failed with `OSError: [Errno 121] Remote I/O error`. No servo channel writes were sent during diagnostic.
+
+#### Motion gate before running again
 
 - SKK confirms he is watching and hand/cutoff access is ready.
 - Command must include `--enable-motion`.
-- Suggested first run: channels `0,1,2,3`, LED cue enabled, `1500/1750/1250 µs` bounded sequence, no gait/standing/walking.
+- Do not repeat channels `0-3` sweep until channel-specific I2C failure on channel `1` is understood; prefer targeted no-motion diagnostics or a channel `2`/`3` isolated test only if explicitly approved.
 
 ## In Progress
 
