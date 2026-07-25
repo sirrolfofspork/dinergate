@@ -470,6 +470,67 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - The remaining likely fault domain is the PCA9685 board/HAT itself, GPIO/HAT stack seating, I2C bus signal integrity/timing, Sense HAT stacking interaction, or a board-level power/logic issue.
 - Recommended next safe physical action: power down the Pi, reseat the Servo HAT/GPIO stack, optionally remove the Sense HAT from the stack if practical, then rerun the same no-motion map. If unchanged, test lower I2C baudrate or swap the PCA9685 board/HAT.
 
+### DG-009 — PCA9685 read-only register map after Sense HAT removal
+
+**Status:** Completed / register-map failures cleared after Sense HAT removal
+**Owner:** SKK / Leva coordination
+**Source:** SKK removed the Sense HAT and requested the no-motion register map rerun.
+
+#### Scope and safety
+
+- Physical condition reported by SKK: Sense HAT removed; all servos unplugged; external servo rail treated as unpowered from prior isolation state.
+- Ran on Dinergate against PCA9685 `0x40` on `/dev/i2c-1` using `smbus2`/Linux `I2C_RDWR`.
+- Read-only register map over `MODE1`, `MODE2`, `PRESCALE`, `LED0_ON/OFF` through `LED15_ON/OFF`, and `ALL_LED_*` registers.
+- Four passes, no PWM/mode writes, no servo channel writes. Only I2C register-pointer writes were sent as part of normal register reads.
+
+#### Control registers after Sense HAT removal
+
+- `MODE1=0x11`: 4/4 reads OK.
+- `MODE2=0x04`: 4/4 reads OK.
+- `PRESCALE=0x1e`: 4/4 reads OK.
+
+#### Channel summary across four passes
+
+| Channel | OK reads | Failed reads | Classification |
+|---:|---:|---:|---|
+| `0` | 16 | 0 | clean |
+| `1` | 16 | 0 | clean |
+| `2` | 16 | 0 | clean |
+| `3` | 16 | 0 | clean |
+| `4` | 16 | 0 | clean |
+| `5` | 16 | 0 | clean |
+| `6` | 16 | 0 | clean |
+| `7` | 16 | 0 | clean |
+| `8` | 16 | 0 | clean |
+| `9` | 16 | 0 | clean |
+| `10` | 16 | 0 | clean |
+| `11` | 16 | 0 | clean |
+| `12` | 16 | 0 | clean |
+| `13` | 16 | 0 | clean |
+| `14` | 16 | 0 | clean |
+| `15` | 16 | 0 | clean |
+
+#### ALL_LED summary
+
+- `ALL_ON_L`: 4/4 OK, value `0x00`.
+- `ALL_ON_H`: 4/4 OK, value `0x00`.
+- `ALL_OFF_L`: 4/4 OK, value `0x00`.
+- `ALL_OFF_H`: 4/4 OK, value `0x00`.
+
+#### Comparison to all-servos-unplugged / Sense HAT present map
+
+- Previous all-unplugged map retained deterministic `Errno 121` failures on channels `1`, `3`, `4`, `5`, `8`, `9`, `10`, `11`, `12`, and `13`.
+- After removing the Sense HAT, every channel register read succeeded across all four passes: `256 OK / 0 fail` for channel LED registers.
+- `CH04_ON_L` `0x16`, previously 0/4 OK, is now 4/4 OK.
+- Channel `9`, previously 0/16 OK, is now 16/16 OK.
+- ALL_LED registers, previously partly failing, are now 16/16 OK across the four ALL_LED registers.
+
+#### Interpretation
+
+- Removing the Sense HAT cleared the PCA9685 internal register-read failures under the current no-servo/no-rail-power condition.
+- The leading diagnosis shifts from PCA9685 board/header soldering to Sense HAT stacking / shared I2C interaction / GPIO stack seating / board-to-board mechanical contact.
+- Do not resume motion immediately. Next safe step is a no-motion configuration sanity check that restores/verifies the PCA9685 50 Hz state using the repo backend, then another read-only map. After that, reintroduce hardware one variable at a time: servos unplugged + rail off, then servos plugged + rail off, then rail power on, then single-channel supervised motion.
+
 ## In Progress
 
 _None._
