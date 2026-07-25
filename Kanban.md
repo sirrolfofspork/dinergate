@@ -681,6 +681,61 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - This clears servo rail power/noise as a current primary cause under the no-Sense-HAT configuration.
 - Safe next step, if SKK is physically watching with cutoff access, is one supervised single-channel bench motion test using the repo-owned `servo_bench_test` utility, `--no-led`, and channel `4` first.
 
+### DG-013 — Supervised channel 4 motion test, Sense HAT removed
+
+**Status:** Completed / software sequence succeeded; physical observation pending from SKK
+**Owner:** SKK / Leva coordination
+**Source:** SKK requested `ch4` motion test after the powered-rail no-motion register map stayed clean.
+
+#### Scope and safety
+
+- Physical condition: Sense HAT removed; servos plugged; external servo rail powered.
+- Copied current repo `servo_backend.py` and `servo_bench_test.py` to `/tmp/dg_ch4_motion/dinergate_robot/` on Dinergate.
+- Ran repo-owned supervised bench utility with explicit `--enable-motion`, channel `4` only, and `--no-led` because Sense HAT is removed.
+- No gait, standing, walking, linkage validation, multi-channel sweep, or endpoint sweep.
+- Pulse sequence: `1500 us -> 1750 us -> 1250 us`; cleanup/off afterward.
+
+#### Command behavior/result
+
+- Utility start confirmed:
+  - `DG_SERVO_BENCH_TEST_START`
+  - `channels=4`
+  - `TRANSPORT=smbus2_I2C_RDWR`
+  - `NO_MODE_REGISTER_WRITES`
+  - `frequency_hz=50`
+- Phase counts:
+  - `1500 us -> tick_count=307`, hold `0.4 s`
+  - `1750 us -> tick_count=358`, hold `0.9 s`
+  - `1250 us -> tick_count=256`, hold `0.9 s`
+- Channel `4` completed all three pulse writes:
+  - `CHANNEL_4_NEUTRAL_PULSE_ON pulse_us=1500 tick_count=307 duration_s=0.4`
+  - `CHANNEL_4_POSITIVE_PULSE_ON pulse_us=1750 tick_count=358 duration_s=0.9`
+  - `CHANNEL_4_NEGATIVE_PULSE_ON pulse_us=1250 tick_count=256 duration_s=0.9`
+- Off/cleanup succeeded:
+  - `CHANNEL_4_PWM_OFF_CONFIRMED`
+  - `CHANNEL_4_CLEANUP_OFF_OK`
+- Final utility status:
+  - `DG_SERVO_BENCH_TEST_DONE completed_channels=1/1`
+
+#### Post-motion no-motion diagnostic
+
+- Ran focused no-motion diagnostic after the motion utility. No servo channel writes were sent in the post diagnostic.
+- Results:
+  - `MODE1=0x20`
+  - `MODE2=0x04`
+  - `PRESCALE=0x79`
+  - `CH04_ON_L=0x00`
+  - `CH04_ON_H=0x00`
+  - `CH04_OFF_L=0x00`
+  - `CH04_OFF_H=0x10`
+- Interpretation: PCA9685 remained in expected 50 Hz state and channel `4` was left off after cleanup.
+
+#### Interpretation
+
+- This is the first successful channel `4` software motion sequence after Sense HAT removal: all requested writes completed and cleanup/off verified.
+- Physical observation is still required from SKK to confirm whether the servo actually moved/twitched/buzzed during the sequence.
+- If SKK confirms visible movement, channel `4` is validated under the no-Sense-HAT stack. Next safe expansion would be one channel at a time (`5`, then `6`, then `7`) with the same bounded utility and post-test diagnostics.
+
 ## In Progress
 
 _None._
