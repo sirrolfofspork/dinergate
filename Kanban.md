@@ -629,6 +629,58 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - This further clears passive servo-header soldering, servo plug loading, and unpowered servo wiring as primary causes.
 - Next safe isolation: keep Sense HAT removed, power the external servo rail, and rerun the same no-motion register map before any supervised movement.
 
+### DG-012 — PCA9685 read-only register map with servos plugged / servo rail powered
+
+**Status:** Completed / register map remains clean with servo rail powered
+**Owner:** SKK / Leva coordination
+**Source:** SKK restored external servo-rail power and requested the no-motion tests rerun.
+
+#### Scope and safety
+
+- Physical condition reported by SKK: Sense HAT removed; servos plugged into the Servo HAT; external servo rail powered.
+- Ran on Dinergate against PCA9685 `0x40` on `/dev/i2c-1` using `smbus2`/Linux `I2C_RDWR`.
+- Read-only register map over `MODE1`, `MODE2`, `PRESCALE`, `LED0_ON/OFF` through `LED15_ON/OFF`, and `ALL_LED_*` registers.
+- Four passes, no PWM/mode writes, no servo channel writes. Only I2C register-pointer writes were sent as part of normal register reads.
+
+#### Control registers
+
+- `MODE1=0x20`: 4/4 reads OK.
+- `MODE2=0x04`: 4/4 reads OK.
+- `PRESCALE=0x79`: 4/4 reads OK.
+
+#### Channel summary across four passes
+
+| Channel | OK reads | Failed reads | Classification |
+|---:|---:|---:|---|
+| `0` | 16 | 0 | clean |
+| `1` | 16 | 0 | clean |
+| `2` | 16 | 0 | clean |
+| `3` | 16 | 0 | clean |
+| `4` | 16 | 0 | clean |
+| `5` | 16 | 0 | clean |
+| `6` | 16 | 0 | clean |
+| `7` | 16 | 0 | clean |
+| `8` | 16 | 0 | clean |
+| `9` | 16 | 0 | clean |
+| `10` | 16 | 0 | clean |
+| `11` | 16 | 0 | clean |
+| `12` | 16 | 0 | clean |
+| `13` | 16 | 0 | clean |
+| `14` | 16 | 0 | clean |
+| `15` | 16 | 0 | clean |
+
+#### Aggregate summary
+
+- Channel LED register reads: `256 OK / 0 fail`.
+- ALL_LED register reads: `16 OK / 0 fail`.
+- No `Errno 121` occurred.
+
+#### Interpretation
+
+- With Sense HAT removed, powering the external servo rail while servos are plugged in did not reintroduce I2C/register-map failures.
+- This clears servo rail power/noise as a current primary cause under the no-Sense-HAT configuration.
+- Safe next step, if SKK is physically watching with cutoff access, is one supervised single-channel bench motion test using the repo-owned `servo_bench_test` utility, `--no-led`, and channel `4` first.
+
 ## In Progress
 
 _None._
