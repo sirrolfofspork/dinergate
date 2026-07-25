@@ -309,6 +309,59 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - After the fix, the LED-cued channel `4` motion test started, showed blue countdown and green `1500 µs`, then aborted before completing neutral with `ServoWriteError: PCA9685 write failed for channel 4 pulse 1500us after 3 attempt(s)`. Cleanup off for channel `4` also failed after 3 attempts, Sense HAT LEDs cleared, and the utility exited `1` with `completed_channels=0/1`. Post-run diagnostic again failed reading channel `4` register `0x16` with `OSError: [Errno 121]`; no servo channel writes were sent in that diagnostic.
 - 2026-07-24 SKK requested one channel `4` retry because he did not remember the observation. The retry repeated the same pattern: blue countdown, green `1500 µs` cue, abort before a successful channel `4` neutral write with `ServoWriteError` after 3 attempts, cleanup off failed after 3 attempts, Sense HAT LEDs cleared, and post-retry diagnostic read `MODE1=0x20`, `MODE2=0x04`, `PRESCALE=0x79` but failed reading channel `4` register `0x16` with `OSError: [Errno 121]`. Utility exited `1` with `completed_channels=0/1`. SKK observed the Sense HAT lights flash but no servo movement on channel `4`.
 
+### DG-006 — PCA9685 read-only register-map diagnostic
+
+**Status:** Completed / points to deterministic channel-register access failures
+**Owner:** SKK / Leva coordination
+**Source:** Channel `1` and channel `4` motion attempts failed before successful PWM writes; SKK requested no-motion register map.
+
+#### Scope and safety
+
+- Ran on Dinergate against PCA9685 `0x40` on `/dev/i2c-1` using `smbus2`/Linux `I2C_RDWR`.
+- Read-only register map over `MODE1`, `MODE2`, `PRESCALE`, `LED0_ON/OFF` through `LED15_ON/OFF`, and `ALL_LED_*` registers.
+- Four passes, no PWM/mode writes, no servo channel writes. The diagnostic only wrote register pointer bytes as part of normal I2C register reads.
+
+#### Stable control registers
+
+- `MODE1=0x20`: 4/4 reads OK.
+- `MODE2=0x04`: 4/4 reads OK.
+- `PRESCALE=0x79`: 4/4 reads OK.
+
+#### Channel summary across four passes
+
+| Channel | OK reads | Failed reads | Classification |
+|---:|---:|---:|---|
+| `0` | 16 | 0 | clean |
+| `1` | 4 | 12 | bad / mostly failing |
+| `2` | 16 | 0 | clean |
+| `3` | 8 | 8 | partial failure |
+| `4` | 8 | 8 | partial failure; `0x16` failed 4/4 |
+| `5` | 5 | 11 | bad / mostly failing |
+| `6` | 16 | 0 | clean |
+| `7` | 16 | 0 | clean |
+| `8` | 8 | 8 | partial failure |
+| `9` | 0 | 16 | fully failing |
+| `10` | 8 | 8 | partial failure |
+| `11` | 8 | 8 | partial failure |
+| `12` | 8 | 8 | partial failure |
+| `13` | 4 | 12 | bad / mostly failing |
+| `14` | 16 | 0 | clean |
+| `15` | 16 | 0 | clean |
+
+#### Notable register failures
+
+- Channel `4` register `0x16` (`CH04_ON_L`) failed 4/4, matching the channel `4` pre-test/post-test diagnostic failure.
+- Channel `1` registers `0x0a`, `0x0b`, and `0x0d` failed 4/4; `0x0c` read OK 4/4.
+- Channel `9` registers `0x2a-0x2d` all failed 4/4.
+- `ALL_ON_L` `0xfa` and `ALL_ON_H` `0xfb` failed 4/4; `ALL_OFF_L` `0xfc` read OK 4/4; `ALL_OFF_H` `0xfd` was intermittent, OK 1/4 and failed 3/4.
+- Most failures were deterministic per register across passes; only a few registers were intermittent. This is not behaving like a passive servo header solder fault.
+
+#### Interpretation
+
+- Servo output headers/solder are not the leading suspect because internal PCA9685 LED register reads fail even when no servo movement is commanded.
+- The failure is not global I2C loss: `MODE1`, `MODE2`, and `PRESCALE` are stable, and several channel register blocks are fully clean.
+- The pattern suggests PCA9685/register-access, bus timing/signal-integrity, HAT stacking, or board-level behavior. Next recommended no-motion isolation: repeat register map with servo rail off/unplugged, then with servos unplugged; if failures persist, test slower I2C baudrate or a replacement PCA9685 board/HAT.
+
 ## In Progress
 
 _None._
