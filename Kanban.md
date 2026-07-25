@@ -362,6 +362,59 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - The failure is not global I2C loss: `MODE1`, `MODE2`, and `PRESCALE` are stable, and several channel register blocks are fully clean.
 - The pattern suggests PCA9685/register-access, bus timing/signal-integrity, HAT stacking, or board-level behavior. Next recommended no-motion isolation: repeat register map with servo rail off/unplugged, then with servos unplugged; if failures persist, test slower I2C baudrate or a replacement PCA9685 board/HAT.
 
+### DG-007 — PCA9685 read-only register map with servo rail unpowered
+
+**Status:** Completed / failure pattern persists with servo rail power removed
+**Owner:** SKK / Leva coordination
+**Source:** SKK turned off/unplugged external AC/DC servo rail power while leaving servos plugged into channels `4-7`, then requested a no-motion rerun.
+
+#### Scope and safety
+
+- Physical condition reported by SKK: external servo rail power off/unplugged, servos still plugged into channels `4-7`.
+- Ran on Dinergate against PCA9685 `0x40` on `/dev/i2c-1` using `smbus2`/Linux `I2C_RDWR`.
+- Read-only register map over `MODE1`, `MODE2`, `PRESCALE`, `LED0_ON/OFF` through `LED15_ON/OFF`, and `ALL_LED_*` registers.
+- Four passes, no PWM/mode writes, no servo channel writes. Only I2C register-pointer writes were sent as part of normal register reads.
+
+#### Stable control registers
+
+- `MODE1=0x20`: 4/4 reads OK.
+- `MODE2=0x04`: 4/4 reads OK.
+- `PRESCALE=0x79`: 4/4 reads OK.
+
+#### Channel summary across four passes
+
+| Channel | OK reads | Failed reads | Classification |
+|---:|---:|---:|---|
+| `0` | 16 | 0 | clean |
+| `1` | 4 | 12 | bad / mostly failing |
+| `2` | 16 | 0 | clean |
+| `3` | 8 | 8 | partial failure |
+| `4` | 8 | 8 | partial failure; `0x16` failed 4/4 |
+| `5` | 4 | 12 | bad / mostly failing |
+| `6` | 16 | 0 | clean |
+| `7` | 16 | 0 | clean |
+| `8` | 8 | 8 | partial failure |
+| `9` | 0 | 16 | fully failing |
+| `10` | 8 | 8 | partial failure |
+| `11` | 8 | 8 | partial failure |
+| `12` | 8 | 8 | partial failure |
+| `13` | 4 | 12 | bad / mostly failing |
+| `14` | 16 | 0 | clean |
+| `15` | 16 | 0 | clean |
+
+#### Comparison to previous map
+
+- The rail-off result is effectively the same deterministic pattern as DG-006.
+- Clean channels remained clean: `0`, `2`, `6`, `7`, `14`, `15`.
+- Persistently bad/partial channels remained bad/partial: `1`, `3`, `4`, `5`, `8`, `9`, `10`, `11`, `12`, `13`.
+- Minor changes: channel `5` worsened from `5 OK / 11 fail` to `4 OK / 12 fail`; `ALL_OFF_H` changed from `1 OK / 3 fail` to `0 OK / 4 fail`.
+- Removing external servo rail power did not improve channel-register read reliability. This argues against servo rail power/noise as the primary cause.
+
+#### Interpretation
+
+- Because the same internal register read failures persist with the external servo rail unpowered, the issue is unlikely to be caused primarily by powered servos or the AC/DC servo rail supply.
+- Next safe isolation is to unplug the servos from channels `4-7` while keeping the servo rail unpowered, then rerun the same no-motion map. If the pattern persists with no servos connected, focus on PCA9685 board/HAT, GPIO stack seating, I2C signal integrity/baudrate, Sense HAT stacking, or board replacement.
+
 ## In Progress
 
 _None._
