@@ -788,8 +788,105 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 #### Interpretation
 
 - Software/PCA9685 path successfully completed bounded motion writes and cleanup for channels `4-7` with the Sense HAT removed.
-- Physical observation is still needed from SKK for channels `5`, `6`, and `7` specifically. Channel `4` was already confirmed visibly moving.
-- If SKK confirms all expected servos moved, the `4-7` header bank is validated under the no-Sense-HAT stack. Next safe step would be documenting the channel-to-leg mapping before any broader robot behavior.
+- SKK confirmed visible movement on all tested channels `4-7`; the `4-7` header bank is validated under the no-Sense-HAT stack.
+- Next safe step is Sense HAT/IMU bring-up without destabilizing the now-clean PCA9685/servo path.
+
+### DG-015 — Sense HAT / IMU bring-up preflight after servo validation
+
+**Status:** Preflight completed / hardware currently removed, IMU not available to Python
+**Owner:** SKK / Leva coordination
+**Source:** After confirming channels `4-7` moved, SKK noted that Dinergate needs a working IMU before meaningful navigation.
+
+#### Context
+
+- Sense HAT removal cleared PCA9685 `Errno 121` register-map failures.
+- With Sense HAT removed, PCA9685 register maps stayed clean through:
+  - servos unplugged / rail unpowered,
+  - servos plugged / rail unpowered,
+  - servos plugged / rail powered,
+  - supervised motion on channel `4`,
+  - supervised motion on channels `4-7`.
+- Current priority: restore IMU capability without reintroducing I2C instability on the Servo HAT.
+
+#### Read-only target preflight
+
+Physical condition recorded by Leva for the preflight: `sense_hat_currently_removed_servo_hat_present_servos_4_7_validated`.
+No servo commands were sent.
+
+Target facts:
+
+- Host: `dinergate`.
+- Kernel: `Linux dinergate 7.0.0-1014-raspi ... aarch64`.
+- User groups include: `video`, `i2c`, `input`, `render`, `sudo`.
+- Device nodes present:
+  - `/dev/i2c-1`
+  - `/dev/fb0`
+  - `/dev/input/event*`
+
+Installed packages:
+
+- `python3-sense-hat 2.2.0-0ubuntu2`: installed.
+- `sense-hat 1.3.1ubuntu2`: installed.
+- `i2c-tools 4.4-2build3`: installed.
+- `python3-rtimulib 7.2.1-0ubuntu8`: installed.
+- `python3-pil`: installed.
+- `python3-numpy`: installed.
+
+Python import checks:
+
+- `import sense_hat`: OK, version `2.2.0`.
+- `import RTIMU`: OK.
+- `import numpy`: OK, version `2.3.5`.
+- `import PIL`: OK, version `12.1.1`.
+- `from sense_hat import SenseHat`: OK.
+- `SenseHat()`: OK.
+- Sense HAT IMU access while the HAT is removed:
+  - `get_orientation()`: `OSError: IMU Init Failed`.
+  - `get_accelerometer_raw()`: `OSError: IMU Init Failed`.
+  - `get_gyroscope_raw()`: `OSError: IMU Init Failed`.
+  - `get_compass_raw()`: `OSError: IMU Init Failed`.
+
+Overlay/module state:
+
+- `dtoverlay -l`: `No overlays loaded` for current session.
+- `/boot/firmware/config.txt` contains `dtoverlay=rpi-sense` at line 70.
+- Overlay files present under `/boot/firmware/current/overlays/`:
+  - `rpi-sense.dtbo`
+  - `rpi-sense-v2.dtbo`
+- Kernel modules loaded include:
+  - `rpisense_fb`
+  - `sensehat_joystick`
+  - `st_pressure_i2c`
+  - `st_magn_i2c`
+  - related `st_sensors` / `industrialio` modules.
+
+I2C scan while Sense HAT is removed:
+
+- `0x40` visible for PCA9685.
+- `0x46` appears as `UU`, likely kernel-bound by the Sense HAT overlay/module stack despite physical removal or stale/probed state.
+- No IIO devices were listed under `/sys/bus/iio/devices/iio:device*` during this read-only preflight.
+
+#### Interpretation
+
+- Software/package prerequisites are mostly present.
+- The immediate failure is not missing Python packages; it is hardware/overlay/device availability for IMU reads.
+- Because Sense HAT removal fixed PCA9685 behavior, reintroducing the Sense HAT must be staged carefully, with no-motion PCA9685 maps after every physical/config change.
+- The cleanest bring-up path is not to stack it back blindly and resume servo work. Treat the Sense HAT as an IMU subsystem that currently conflicts with the Servo HAT stack.
+
+#### Proposed safe bring-up path
+
+1. Keep the current no-Sense-HAT servo stack as the known-good baseline.
+2. Power down before touching the HAT stack.
+3. Reinstall the Sense HAT in the least mechanically stressful configuration practical.
+4. Boot and run read-only checks only:
+   - `i2cdetect -y 1`,
+   - `SenseHat()` init,
+   - orientation/accelerometer/gyro/compass reads,
+   - `/sys/bus/iio/devices` inventory,
+   - no-motion PCA9685 register map.
+5. If IMU works but PCA9685 errors return, investigate physical stacking, GPIO pass-through contact, I2C pullups/bus loading, or moving IMU to a separate sensor board/bus rather than sharing this stack.
+6. If IMU still fails, inspect overlay variant (`rpi-sense` vs `rpi-sense-v2`), current-session overlay load/reboot behavior, and kernel-bound IIO devices before changing code.
+7. Only after both IMU reads and PCA9685 register maps are clean should supervised servo tests resume.
 
 ## In Progress
 
