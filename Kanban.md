@@ -577,6 +577,58 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - Current best diagnosis remains Sense HAT stack/shared-I2C/mechanical interaction rather than servo soldering or PCA9685 board failure in isolation.
 - Next safe isolation: keep Sense HAT removed, plug servos into intended channels with servo rail still off, then rerun the no-motion register map. If clean, power the servo rail and rerun no-motion map before any supervised single-channel motion.
 
+### DG-011 — PCA9685 read-only register map with servos plugged / servo rail unpowered
+
+**Status:** Completed / register map remains clean with servos plugged and rail unpowered
+**Owner:** SKK / Leva coordination
+**Source:** SKK plugged the servos back in while keeping external servo-rail power off and requested the no-motion tests rerun.
+
+#### Scope and safety
+
+- Physical condition reported by SKK: Sense HAT removed; servos plugged back into the Servo HAT; external servo rail unpowered.
+- Ran on Dinergate against PCA9685 `0x40` on `/dev/i2c-1` using `smbus2`/Linux `I2C_RDWR`.
+- Read-only register map over `MODE1`, `MODE2`, `PRESCALE`, `LED0_ON/OFF` through `LED15_ON/OFF`, and `ALL_LED_*` registers.
+- Four passes, no PWM/mode writes, no servo channel writes. Only I2C register-pointer writes were sent as part of normal register reads.
+
+#### Control registers
+
+- `MODE1=0x20`: 4/4 reads OK.
+- `MODE2=0x04`: 4/4 reads OK.
+- `PRESCALE=0x79`: 4/4 reads OK.
+
+#### Channel summary across four passes
+
+| Channel | OK reads | Failed reads | Classification |
+|---:|---:|---:|---|
+| `0` | 16 | 0 | clean |
+| `1` | 16 | 0 | clean |
+| `2` | 16 | 0 | clean |
+| `3` | 16 | 0 | clean |
+| `4` | 16 | 0 | clean |
+| `5` | 16 | 0 | clean |
+| `6` | 16 | 0 | clean |
+| `7` | 16 | 0 | clean |
+| `8` | 16 | 0 | clean |
+| `9` | 16 | 0 | clean |
+| `10` | 16 | 0 | clean |
+| `11` | 16 | 0 | clean |
+| `12` | 16 | 0 | clean |
+| `13` | 16 | 0 | clean |
+| `14` | 16 | 0 | clean |
+| `15` | 16 | 0 | clean |
+
+#### Aggregate summary
+
+- Channel LED register reads: `256 OK / 0 fail`.
+- ALL_LED register reads: `16 OK / 0 fail`.
+- No `Errno 121` occurred.
+
+#### Interpretation
+
+- With Sense HAT removed, plugging the servos back in while the servo rail remains unpowered did not reintroduce I2C/register-map failures.
+- This further clears passive servo-header soldering, servo plug loading, and unpowered servo wiring as primary causes.
+- Next safe isolation: keep Sense HAT removed, power the external servo rail, and rerun the same no-motion register map before any supervised movement.
+
 ## In Progress
 
 _None._
