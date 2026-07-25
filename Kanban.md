@@ -304,6 +304,9 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - SKK confirms he is watching and hand/cutoff access is ready.
 - Command must include `--enable-motion`.
 - Do not repeat channels `0-3` sweep until channel-specific I2C failure on channel `1` is understood; prefer targeted no-motion diagnostics or a channel `2`/`3` isolated test only if explicitly approved.
+- 2026-07-24 after SKK reset and moved the four servo plugs from channels `0-3` to channels `4-7`, a channel `4` no-motion diagnostic read `MODE1=0x20`, `MODE2=0x04`, `PRESCALE=0x79`, but failed reading channel `4` register `0x16` with `OSError: [Errno 121] Remote I/O error`; no channel writes were sent in the pre-diagnostic.
+- The first channel `4` motion attempt revealed a utility bug: arbitrary single-channel lists did not expand calibration arrays and aborted before any motion with `ServoConfigurationError: servo channel/calibration arrays must have equal length`. The utility was patched to generate matching min/max/direction arrays for the selected channel list and local verification passed with `24 passed in 0.05s`.
+- After the fix, the LED-cued channel `4` motion test started, showed blue countdown and green `1500 µs`, then aborted before completing neutral with `ServoWriteError: PCA9685 write failed for channel 4 pulse 1500us after 3 attempt(s)`. Cleanup off for channel `4` also failed after 3 attempts, Sense HAT LEDs cleared, and the utility exited `1` with `completed_channels=0/1`. Post-run diagnostic again failed reading channel `4` register `0x16` with `OSError: [Errno 121]`; no servo channel writes were sent in that diagnostic.
 
 ## In Progress
 

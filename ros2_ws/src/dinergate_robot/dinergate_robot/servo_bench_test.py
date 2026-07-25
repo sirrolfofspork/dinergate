@@ -215,11 +215,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     try:
+        channel_count = len(args.channels)
         config = ServoBackendConfig(
             use_mock_hardware=False,
             enable_servo_output=True,
             channels=args.channels,
             neutral_pulse_us=tuple(args.neutral_us for _ in args.channels),
+            min_angle_rad=tuple(-0.25 for _ in range(channel_count)),
+            max_angle_rad=tuple(0.25 for _ in range(channel_count)),
+            direction=tuple(1 for _ in range(channel_count)),
             pca9685_address=args.address,
             pwm_frequency_hz=args.frequency_hz,
             i2c_bus=args.i2c_bus,

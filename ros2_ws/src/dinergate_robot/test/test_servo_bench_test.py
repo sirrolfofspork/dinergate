@@ -8,6 +8,7 @@ import pytest
 PACKAGE_ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(PACKAGE_ROOT))
 
+from dinergate_robot import servo_bench_test as bench_module  # noqa: E402
 from dinergate_robot.servo_bench_test import (  # noqa: E402
     build_phases,
     main,
@@ -29,6 +30,11 @@ class FakeCue:
 
     def clear(self):
         self.events.append(("clear",))
+
+
+class FakeTransport:
+    def close(self):
+        pass
 
 
 class FakeBackend:
@@ -93,6 +99,24 @@ def test_run_servo_sequence_runs_each_channel_and_cleans_up():
     assert backend.offs == [0, 1, 0, 1]
     assert ("countdown",) in cue.events
     assert cue.events[-1] == ("clear",)
+
+
+def test_main_with_enable_motion_accepts_single_nonzero_channel(monkeypatch):
+    created = {}
+
+    class MainFakeBackend(FakeBackend):
+        def __init__(self, calibrations, **kwargs):
+            super().__init__()
+            self.calibrations = calibrations
+            self.transport = FakeTransport()
+            created["channels"] = tuple(cal.channel for cal in calibrations)
+            created["kwargs"] = kwargs
+
+    monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", MainFakeBackend)
+    monkeypatch.setattr(bench_module, "SenseHatCue", lambda enabled=True: FakeCue())
+
+    assert main(["--enable-motion", "--channels", "4", "--neutral-hold-s", "0", "--offset-hold-s", "0"]) == 0
+    assert created["channels"] == (4,)
 
 
 def test_run_servo_sequence_aborts_on_failed_channel_but_attempts_cleanup():
