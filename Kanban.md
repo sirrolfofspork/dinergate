@@ -415,6 +415,61 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 - Because the same internal register read failures persist with the external servo rail unpowered, the issue is unlikely to be caused primarily by powered servos or the AC/DC servo rail supply.
 - Next safe isolation is to unplug the servos from channels `4-7` while keeping the servo rail unpowered, then rerun the same no-motion map. If the pattern persists with no servos connected, focus on PCA9685 board/HAT, GPIO stack seating, I2C signal integrity/baudrate, Sense HAT stacking, or board replacement.
 
+### DG-008 — PCA9685 read-only register map with all servos unplugged
+
+**Status:** Completed / failure pattern persists with no servos connected
+**Owner:** SKK / Leva coordination
+**Source:** SKK unplugged all servos and requested the no-motion register map rerun.
+
+#### Scope and safety
+
+- Physical condition reported by SKK: all servos unplugged; external servo rail still treated as unpowered from the prior isolation state.
+- Ran on Dinergate against PCA9685 `0x40` on `/dev/i2c-1` using `smbus2`/Linux `I2C_RDWR`.
+- Read-only register map over `MODE1`, `MODE2`, `PRESCALE`, `LED0_ON/OFF` through `LED15_ON/OFF`, and `ALL_LED_*` registers.
+- Four passes, no PWM/mode writes, no servo channel writes. Only I2C register-pointer writes were sent as part of normal register reads.
+
+#### Stable control registers
+
+- `MODE1=0x20`: 4/4 reads OK.
+- `MODE2=0x04`: 4/4 reads OK.
+- `PRESCALE=0x79`: 4/4 reads OK.
+
+#### Channel summary across four passes
+
+| Channel | OK reads | Failed reads | Classification |
+|---:|---:|---:|---|
+| `0` | 16 | 0 | clean |
+| `1` | 4 | 12 | bad / mostly failing |
+| `2` | 16 | 0 | clean |
+| `3` | 8 | 8 | partial failure |
+| `4` | 8 | 8 | partial failure; `0x16` failed 4/4 |
+| `5` | 4 | 12 | bad / mostly failing |
+| `6` | 16 | 0 | clean |
+| `7` | 16 | 0 | clean |
+| `8` | 8 | 8 | partial failure |
+| `9` | 0 | 16 | fully failing |
+| `10` | 8 | 8 | partial failure |
+| `11` | 9 | 7 | partial failure |
+| `12` | 8 | 8 | partial failure |
+| `13` | 6 | 10 | bad / mostly failing |
+| `14` | 16 | 0 | clean |
+| `15` | 16 | 0 | clean |
+
+#### Comparison to servo-rail-off / servos-plugged map
+
+- The all-unplugged result still preserves the same broad deterministic register-failure pattern.
+- Clean channels stayed clean: `0`, `2`, `6`, `7`, `14`, `15`.
+- Bad/partial channels stayed bad/partial: `1`, `3`, `4`, `5`, `8`, `9`, `10`, `11`, `12`, `13`.
+- Channel `9` remained fully failing: `0 OK / 16 fail`.
+- Channel `4` remained `8 OK / 8 fail`, with `CH04_ON_L` `0x16` still failing 4/4.
+- Minor differences suggest ordinary intermittency, not a servo-loading fix: channel `11` improved from `8 OK / 8 fail` to `9 OK / 7 fail`; channel `13` improved from `4 OK / 12 fail` to `6 OK / 10 fail`; `ALL_ON_L` improved from `0 OK / 4 fail` to `1 OK / 3 fail`.
+
+#### Interpretation
+
+- Because the same internal PCA9685 register-read failures persist with no servos connected and servo rail power removed, servo load, servo wiring, and passive servo-header soldering are no longer leading suspects.
+- The remaining likely fault domain is the PCA9685 board/HAT itself, GPIO/HAT stack seating, I2C bus signal integrity/timing, Sense HAT stacking interaction, or a board-level power/logic issue.
+- Recommended next safe physical action: power down the Pi, reseat the Servo HAT/GPIO stack, optionally remove the Sense HAT from the stack if practical, then rerun the same no-motion map. If unchanged, test lower I2C baudrate or swap the PCA9685 board/HAT.
+
 ## In Progress
 
 _None._
