@@ -683,7 +683,7 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 
 ### DG-013 — Supervised channel 4 motion test, Sense HAT removed
 
-**Status:** Completed / software sequence succeeded; physical observation pending from SKK
+**Status:** Completed / software sequence succeeded; SKK confirmed channel `4` moved
 **Owner:** SKK / Leva coordination
 **Source:** SKK requested `ch4` motion test after the powered-rail no-motion register map stayed clean.
 
@@ -733,8 +733,63 @@ Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses
 #### Interpretation
 
 - This is the first successful channel `4` software motion sequence after Sense HAT removal: all requested writes completed and cleanup/off verified.
-- Physical observation is still required from SKK to confirm whether the servo actually moved/twitched/buzzed during the sequence.
-- If SKK confirms visible movement, channel `4` is validated under the no-Sense-HAT stack. Next safe expansion would be one channel at a time (`5`, then `6`, then `7`) with the same bounded utility and post-test diagnostics.
+- SKK confirmed channel `4` visibly moved during the sequence.
+- Channel `4` is validated under the no-Sense-HAT stack. Next safe expansion would be one channel at a time (`5`, then `6`, then `7`) with the same bounded utility and post-test diagnostics.
+
+### DG-014 — Supervised channels 4-7 motion test, Sense HAT removed
+
+**Status:** Completed / software sequence succeeded for all four channels; physical observations pending per channel
+**Owner:** SKK / Leva coordination
+**Source:** After confirming channel `4` moved, SKK asked whether to test all `4-7` next.
+
+#### Scope and safety
+
+- Physical condition: Sense HAT removed; servos plugged into `4-7`; external servo rail powered.
+- Reused repo-owned supervised bench utility copied to `/tmp/dg_ch4_motion/dinergate_robot/` on Dinergate.
+- Ran with explicit `--enable-motion`, `--no-led`, and channels `4,5,6,7`.
+- No gait, standing, walking, linkage validation, or endpoint sweep.
+- Pulse sequence for each channel: `1500 us -> 1750 us -> 1250 us`; cleanup/off afterward.
+
+#### Command behavior/result
+
+- Utility start confirmed:
+  - `DG_SERVO_BENCH_TEST_START`
+  - `channels=4,5,6,7`
+  - `TRANSPORT=smbus2_I2C_RDWR`
+  - `NO_MODE_REGISTER_WRITES`
+  - `frequency_hz=50`
+- All four channels completed all phases and off writes:
+  - `CHANNEL_4_PWM_OFF_CONFIRMED`
+  - `CHANNEL_5_PWM_OFF_CONFIRMED`
+  - `CHANNEL_6_PWM_OFF_CONFIRMED`
+  - `CHANNEL_7_PWM_OFF_CONFIRMED`
+- Cleanup succeeded for all four channels:
+  - `CHANNEL_4_CLEANUP_OFF_OK`
+  - `CHANNEL_5_CLEANUP_OFF_OK`
+  - `CHANNEL_6_CLEANUP_OFF_OK`
+  - `CHANNEL_7_CLEANUP_OFF_OK`
+- Final utility status:
+  - `DG_SERVO_BENCH_TEST_DONE completed_channels=4/4`
+
+#### Post-motion no-motion diagnostic
+
+- Ran focused no-motion diagnostic after the `4-7` motion utility. No servo channel writes were sent in the post diagnostic.
+- Control registers:
+  - `MODE1=0x20`
+  - `MODE2=0x04`
+  - `PRESCALE=0x79`
+- Channels `4-7` all read as off:
+  - `ON_L=0x00`
+  - `ON_H=0x00`
+  - `OFF_L=0x00`
+  - `OFF_H=0x10`
+- `POST_DIAG_FAIL_COUNT=0`.
+
+#### Interpretation
+
+- Software/PCA9685 path successfully completed bounded motion writes and cleanup for channels `4-7` with the Sense HAT removed.
+- Physical observation is still needed from SKK for channels `5`, `6`, and `7` specifically. Channel `4` was already confirmed visibly moving.
+- If SKK confirms all expected servos moved, the `4-7` header bank is validated under the no-Sense-HAT stack. Next safe step would be documenting the channel-to-leg mapping before any broader robot behavior.
 
 ## In Progress
 
