@@ -262,6 +262,40 @@ Replace the Adafruit ServoKit/Blinka/PureIO runtime actuator path with a small p
 - Do not run further multi-channel motion from ad-hoc snippets; use the repo backend/test utility path after target no-motion smoke validates module import and safety gates.
 - Channel `0` is physically validated with visible movement; channels `1-3` are not validated and channel `1` showed repeated I2C failures in ad-hoc tests.
 
+### DG-005 — LED-cued repo-owned servo bench utility
+
+**Status:** Implemented / awaiting supervised motion approval
+**Owner:** SKK / Leva coordination
+**Source:** DG-004 recommendation to replace haunted SSH snippets with an instrumented repo utility
+
+#### Objective
+
+Provide a repo-owned, operator-supervised test tool for channels `0-3` that uses the DG-004 smbus2 PCA9685 backend, Sense HAT timing cues, explicit motion acknowledgement, bounded pulse phases, and always-attempt cleanup.
+
+#### Implementation notes
+
+- Added `dinergate_robot.servo_bench_test` with CLI entry point `servo_bench_test`.
+- The utility refuses to move unless `--enable-motion` is passed.
+- Default test sequence per selected channel: blue countdown, green `1500 µs`, white `1750 µs`, yellow `1250 µs`, red/off cleanup, then LED clear.
+- Uses the repo backend (`Smbus2Pca9685ServoBackend`) and does not write PCA9685 mode registers.
+- Attempts cleanup/off writes for every requested channel even if one channel aborts.
+- Added tests for channel parsing, phase construction, refusal without `--enable-motion`, per-channel sequencing, abort behavior, and cleanup attempts.
+- Added console entry point in `setup.py`.
+
+#### Verification
+
+- Local verification after implementation:
+  - `python3 -m compileall -q ros2_ws/src/dinergate_robot`
+  - `python3 -m pytest ros2_ws/src/dinergate_robot/test -q`
+  - Result: `23 passed in 0.05s`.
+- Target no-motion refusal smoke copied the package files temporarily to `/tmp/dg_bench` on Dinergate, ran `python -m dinergate_robot.servo_bench_test --channels 0,1,2,3 --no-led` without `--enable-motion`, and confirmed `REFUSING_MOTION: pass --enable-motion after bench safety gates are satisfied`; temporary files removed afterward.
+
+#### Motion gate before running
+
+- SKK confirms he is watching and hand/cutoff access is ready.
+- Command must include `--enable-motion`.
+- Suggested first run: channels `0,1,2,3`, LED cue enabled, `1500/1750/1250 µs` bounded sequence, no gait/standing/walking.
+
 ## In Progress
 
 _None._

@@ -31,6 +31,7 @@ setup(
             "imu_node = dinergate_robot.imu_node:main",
             "navigation = dinergate_robot.navigation:main",
             "servo_controller = dinergate_robot.servo_controller:main",
+            "servo_bench_test = dinergate_robot.servo_bench_test:main",
         ]
     },
 )
