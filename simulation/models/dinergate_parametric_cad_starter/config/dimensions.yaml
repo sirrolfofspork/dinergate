@@ -1,0 +1,38 @@
+body:
+  length: 150.0
+  width: 100.0
+  height: 72.0
+  wall_thickness: 3.0
+  floor_thickness: 3.0
+
+electronics:
+  pi5: {length: 85.0, width: 56.0, height: 17.0}
+  servo_hat: {height: 16.0}
+  sense_hat: {height: 18.0}
+  stack_gap: 2.5
+  stack_origin: {x: 32.5, y: 22.0, z: 28.0}
+
+camera:
+  width: 25.0
+  height: 24.0
+  depth: 9.0
+  origin: {x: 0.0, y: 37.5, z: 40.0}
+
+servo:
+  type: MG90S
+  envelope: {length: 23.0, width: 12.0, height: 29.0}
+
+hips:
+  front_x: 22.0
+  rear_x: 105.0
+  left_y: -6.0
+  right_y: 94.0
+  z: 17.0
+
+legs: {length: 62.0, width: 9.0, thickness: 5.0}
+
+battery_placeholder:
+  length: 75.0
+  width: 45.0
+  height: 22.0
+  origin: {x: 40.0, y: 27.5, z: 3.0}
