@@ -1,0 +1,30 @@
+{
+  "_units": {"amplitude": "radians", "frequency": "hertz", "phase": "radians"},
+  "defaults": {"amplitude": 0.35, "frequency": 0.8},
+  "patterns": {
+    "diagonal_pairs": {
+      "front_left_hip_joint": 0.0,
+      "front_right_hip_joint": 3.141592653589793,
+      "rear_left_hip_joint": 3.141592653589793,
+      "rear_right_hip_joint": 0.0
+    },
+    "alternating_sides": {
+      "front_left_hip_joint": 0.0,
+      "front_right_hip_joint": 3.141592653589793,
+      "rear_left_hip_joint": 0.0,
+      "rear_right_hip_joint": 3.141592653589793
+    },
+    "front_rear_pairs": {
+      "front_left_hip_joint": 0.0,
+      "front_right_hip_joint": 0.0,
+      "rear_left_hip_joint": 3.141592653589793,
+      "rear_right_hip_joint": 3.141592653589793
+    },
+    "four_phase_crawl": {
+      "front_left_hip_joint": 0.0,
+      "rear_right_hip_joint": 1.5707963267948966,
+      "front_right_hip_joint": 3.141592653589793,
+      "rear_left_hip_joint": 4.71238898038469
+    }
+  }
+}

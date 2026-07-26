@@ -1,0 +1,8 @@
+{
+  "bundle": "dinergate_hermes_simulation_handoff",
+  "version": "0.1.0",
+  "authoritative_repository": "https://github.com/sirrolfofspork/dinergate",
+  "fast_brain": "Raspberry Pi 5",
+  "slow_brain": "Hermes",
+  "hardware_output_enabled": false
+}

@@ -1,0 +1,10 @@
+{
+  "_units": {"position": "radians", "velocity": "radians_per_second", "effort": "newton_metres"},
+  "defaults": {"lower": -0.785398, "upper": 0.785398, "neutral": 0.0, "velocity": 2.0, "effort": 0.22},
+  "joints": {
+    "front_left_hip_joint": {"direction": 1},
+    "front_right_hip_joint": {"direction": -1},
+    "rear_left_hip_joint": {"direction": 1},
+    "rear_right_hip_joint": {"direction": -1}
+  }
+}

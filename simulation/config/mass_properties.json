@@ -1,0 +1,7 @@
+{
+  "_units": {"mass": "kilograms", "inertia": "kilogram_metre_squared"},
+  "body": {"mass": 0.55},
+  "leg": {"mass": 0.035},
+  "total_target_mass": 0.69,
+  "_note": "Provisional placeholders; replace with measured masses."
+}

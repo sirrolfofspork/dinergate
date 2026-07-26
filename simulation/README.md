@@ -1,20 +1,22 @@
-# Dinergate Simulation
+# Simulation Workspace
 
-This directory contains digital-twin and simulation assets for Dinergate.
+All simulation handoff files intentionally live under `simulation/` so the starter kit stays self-contained and does not conflict with top-level Dinergate layout.
 
-## Layout
+From the repo root or from `simulation/`:
 
-- `docs/` — simulation architecture notes, coordinate frames, gait experiment records, and sprint planning.
-- `models/` — CAD, mesh, URDF/SDF, and related mechanical model assets.
-- `worlds/` — simulator world files and environmental fixtures.
-- `config/` — simulator, controller, and model configuration files.
-- `tests/` — validation tests for simulation assets and configuration.
+```bash
+simulation/scripts/bootstrap_sim.sh   # or: cd simulation && scripts/bootstrap_sim.sh
+```
 
-## Current assets
+Manual steps (run from `simulation/`):
 
-- `models/dinergate_parametric_cad_starter.zip` — original starter parametric CAD archive downloaded from the Dinergate Google Drive folder.
-- `models/dinergate_parametric_cad_starter/` — extracted working copy of the starter CAD package.
+```bash
+python tools/validate_config.py
+python tools/generate_urdf.py
+python tools/gait_lab.py --gait diagonal_pairs --duration 4
+pytest -q tests
+```
 
-## Engineering notes
+Gazebo Sim should be added as an adapter after these pass. For a conservative stable environment, a containerized Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic baseline is reasonable. Evaluate Ubuntu 26.04 + ROS 2 Lyrical separately before pinning the Pi image.
 
-Keep measured hardware facts, assumed dimensions, and future concept geometry clearly separated. Do not treat placeholder CAD as verified robot dimensions until SKK has confirmed the measurements.
+Next additions: `dinergate_description` ROS package, Xacro source, robot-state-publisher launch, Gazebo spawn launch, simulated joint adapter, telemetry collector, and parameter-sweep runner.

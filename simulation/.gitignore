@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+output/*.csv
+models/dinergate_v0/*.urdf
