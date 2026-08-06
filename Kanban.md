@@ -972,7 +972,7 @@ Aggregate:
 
 ### DG-017 — Bring up replacement Raspberry Pi as the Dinergate Fast Brain
 
-**Status:** In progress / ROS build verified; reboot and mock-stack runtime verification pending
+**Status:** In progress / bare-Pi compute and mock baseline verified; 5 A supply and hardware staging pending
 **Owner:** SKK / Leva coordination
 **Source:** SKK reported a new Raspberry Pi and requested resuming Dinergate, 2026-08-06
 
@@ -1025,14 +1025,32 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - Running kernel remains `7.0.0-1014-raspi`; installed kernel meta package is `7.0.0-1016.16`, `/var/run/reboot-required` is present, and `/boot/firmware/new` contains staged boot assets.
 - Pi login also warned that the connected supply is not capable of 5 A and peripheral power will be restricted. This is acceptable for current bare-Pi/mock-only work but not a final peripheral/actuator power baseline.
 
+#### Post-reboot and mock-stack verification
+
+- Pi booted successfully on kernel `7.0.0-1016-raspi`; `/var/run/reboot-required` is absent and `/boot/firmware/new` no longer contains staged boot assets.
+- Post-boot temperature was `44.1 C`; the boot journal exposed no visible power/undervoltage/throttling warnings at warning priority.
+- `pemmican-cli` still explicitly reports that the connected supply did not negotiate 5 A and peripheral power is restricted. Keep peripheral/HAT work blocked until the supply baseline is corrected.
+- `rosdep` is initialized and updated. `rosdep check` reports system dependencies satisfied, then flags missing Resolute mapping data for `ament_python`; this did not block tests or build and remains a metadata follow-up rather than a runtime dependency failure.
+- Post-reboot tests passed: `27 passed in 0.08s`.
+- Post-reboot `colcon build --symlink-install` passed: one package finished successfully.
+- Launched all nine nodes with `use_mock_hardware:=true`: `battery_monitor`, `camera_node`, `diagnostics`, `expression_controller`, `gait_controller`, `hermes_client`, `imu_node`, `navigation`, and `servo_controller`.
+- Initial `ros2 node list` returned a stale partial graph; restarting the local ROS daemon exposed all nine live nodes. Process inventory independently confirmed all nine were running.
+- Published one bounded `geometry_msgs/Twist` command with `linear.x=0.05` and `angular.z=0.0` to `/dinergate/cmd_vel_safe`.
+- `/dinergate/leg_targets` published the four ordered joints: `front_left`, `front_right`, `rear_left`, and `rear_right`.
+- `/dinergate/servo_state` reported `tracking_mock`.
+- `/dinergate/system_state` reported `prototype_mock;imu=ok;battery=ok;servo=ok`.
+- `/dinergate/imu` published the deterministic mock IMU sample with identity orientation and `9.80665 m/s^2` Z acceleration.
+- Closed-gate probe with `use_mock_hardware=false` and `enable_servo_output=false` refused startup with the expected fatal message and `ServoSafetyError`; no real backend was opened.
+- Terminating the coordinator-side SSH wrapper did not terminate the remote ROS children. Targeted remote cleanup was required; final verification reported `remaining_dinergate_processes=0`.
+
 #### Next safe implementation sequence
 
-1. Confirm target identity and physical hardware/power state.
+1. **Completed:** confirm target identity and bare physical hardware/power state.
 2. **Completed:** sync the repository to the Pi without overwriting coordinator-only work.
 3. **Completed:** install ROS 2 Lyrical and build the workspace.
-4. Operator runs `sudo rosdep init`, `rosdep update`, and `sudo reboot`; verify kernel `7.0.0-1016-raspi` and clean boot health after reconnect.
-5. Run the complete stack with `use_mock_hardware:=true` and verify the real actuator gate refuses unsafe configuration.
-6. Run read-only OS/network/thermal/undervoltage checks.
+4. **Completed:** initialize/update rosdep, reboot, and verify kernel `7.0.0-1016-raspi` with clean staged-boot state.
+5. **Completed:** run the complete mock stack and verify the real actuator gate refuses unsafe configuration.
+6. **Completed for bare-Pi baseline:** run read-only OS/network/thermal/power checks; replace or validate a proper 5 A supply before peripherals.
 7. Only after physical-state confirmation, inventory I2C devices without changing PCA9685 mode, frequency, or channel registers.
 8. Treat the replacement Pi as a fresh experiment: do not assume the old Sense-HAT/PCA9685 conflict is fixed or reproduced until measured.
 
@@ -1042,7 +1060,7 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - No ServoKit/Blinka/PureIO actuator path; retain the project-owned `smbus2`/Linux `I2C_RDWR` backend and closed-by-default gates.
 - No Sense HAT and Servo HAT co-use until a fresh no-motion PCA9685 register map is clean.
 - No package installs, boot-overlay changes, I2C configuration writes, or reboot without an explicit scoped step and rollback note.
-- No push to GitHub until the local `21`-commit-ahead history is reviewed intentionally.
+- No push to GitHub until the local-ahead history is reviewed intentionally.
 
 ## Review
 
