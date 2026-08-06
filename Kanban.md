@@ -995,12 +995,13 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - Coordinator repository was clean on `main`, `21` commits ahead of `origin/main`.
 - Local verification passed: robot package `24 passed`; simulation package `3 passed`; `compileall` and `git diff --check` passed.
 
-#### Required operator facts before hardware probing
+#### Physical state confirmed by SKK
 
-- Confirm `192.168.1.49` / `dinergate.local` is the new Raspberry Pi.
-- Record which HATs/sensors are physically installed, their stacking order, and whether the prior Sense HAT is present.
-- Record whether any servos are connected, their PCA9685 channels, and whether external servo-rail power is connected/on.
-- Confirm the robot body/linkages are disconnected or mechanically safe before any future motion card.
+- The new Raspberry Pi is currently bare: no HATs or sensors are installed.
+- No Sense HAT or Servo/PCA9685 HAT is installed.
+- No servos are connected.
+- No external servo power supply is connected to the Pi/HAT stack.
+- Hardware-bus and actuator testing therefore remains out of scope until components are installed under a later staged card.
 
 #### Next safe implementation sequence
 
