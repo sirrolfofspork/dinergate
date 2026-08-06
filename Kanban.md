@@ -972,7 +972,7 @@ Aggregate:
 
 ### DG-017 — Bring up replacement Raspberry Pi as the Dinergate Fast Brain
 
-**Status:** In progress / read-only host baseline complete; physical stack confirmation pending
+**Status:** In progress / repository synchronized; ROS bootstrap awaiting operator-run sudo step
 **Owner:** SKK / Leva coordination
 **Source:** SKK reported a new Raspberry Pi and requested resuming Dinergate, 2026-08-06
 
@@ -1003,11 +1003,29 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - No external servo power supply is connected to the Pi/HAT stack.
 - Hardware-bus and actuator testing therefore remains out of scope until components are installed under a later staged card.
 
+#### Repository synchronization completed
+
+- Created and verified a complete Git bundle from the coordinator repository, transferred it directly over SSH, and cloned it to `/home/leva/dinergate` without pushing the coordinator-only commits to GitHub.
+- Repaired the bundle clone's missing symbolic remote HEAD by explicitly creating local branch `main` from `origin/main`.
+- Target checkout is clean at commit `aef2b3c`; 75 tracked files are present.
+- Target-side `python3 -m compileall -q ros2_ws/src/dinergate_robot simulation` passed.
+- Target-side tests were not run because `pytest` is not installed; no dependency was installed implicitly.
+- Replaced the deleted temporary-bundle origin with the canonical repository URL: `git@github.com:sirrolfofspork/dinergate.git`. No GitHub authentication or push was attempted from the Pi.
+
+#### ROS 2 selection and privilege blocker
+
+- Official ROS documentation confirms ROS 2 Lyrical Luth deb packages support Ubuntu Resolute 26.04 on arm64 and recommends Lyrical as the current stable distribution for this platform.
+- Selected the headless `ros-lyrical-ros-base` package plus `ros-dev-tools`; the desktop bundle is unnecessary for this Fast Brain target.
+- Verified official `ros2-apt-source` release `1.2.0` and downloaded its Resolute package successfully.
+- Installation stopped before any privileged change because `sudo -n` reported `interactive authentication is required` for user `leva`.
+- The downloaded package was removed from `/tmp`; ROS apt sources and ROS packages remain uninstalled.
+- Do not transmit a sudo password through chat or enable broad passwordless sudo. SKK should run the narrowly scoped bootstrap from an interactive Pi shell.
+
 #### Next safe implementation sequence
 
 1. Confirm target identity and physical hardware/power state.
-2. Sync the repository to the Pi without overwriting coordinator-only work; preserve the current `21`-commit local-ahead state.
-3. Select/install the ROS 2 distribution compatible with Ubuntu 26.04, then build the workspace.
+2. **Completed:** sync the repository to the Pi without overwriting coordinator-only work.
+3. Install ROS 2 Lyrical from the official ROS apt source using an operator-authenticated sudo session, then build the workspace.
 4. Run the complete stack with `use_mock_hardware:=true` and verify the real actuator gate refuses unsafe configuration.
 5. Run read-only OS/network/thermal/undervoltage checks.
 6. Only after physical-state confirmation, inventory I2C devices without changing PCA9685 mode, frequency, or channel registers.
