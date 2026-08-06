@@ -1030,6 +1030,8 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - Pi booted successfully on kernel `7.0.0-1016-raspi`; `/var/run/reboot-required` is absent and `/boot/firmware/new` no longer contains staged boot assets.
 - Post-boot temperature was `44.1 C`; the boot journal exposed no visible power/undervoltage/throttling warnings at warning priority.
 - `pemmican-cli` still explicitly reports that the connected supply did not negotiate 5 A and peripheral power is restricted. Keep peripheral/HAT work blocked until the supply baseline is corrected.
+- SKK powered down and replaced the original supply with a larger USB-C PD supply reported as 5 A capable, then booted again. The fresh boot still produced the same `pemmican-cli` no-5-A-negotiation warning; no boot-journal brownout/undervoltage match was visible. Treat the alternate brick/cable/profile combination as not validated for the Pi 5 peripheral baseline.
+- Do not suppress `pemmican-cli`, force a firmware current override, or infer 5 V / 5 A support from a generic 5 A cable/brick rating. Verify the exact advertised output profile and cable, or use the official Raspberry Pi 27 W supply.
 - `rosdep` is initialized and updated. `rosdep check` reports system dependencies satisfied, then flags missing Resolute mapping data for `ament_python`; this did not block tests or build and remains a metadata follow-up rather than a runtime dependency failure.
 - Post-reboot tests passed: `27 passed in 0.08s`.
 - Post-reboot `colcon build --symlink-install` passed: one package finished successfully.
