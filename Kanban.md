@@ -10,7 +10,7 @@
 
 ### DG-001 — Validate Pi 5 compute baseline and mock ROS 2 stack on target hardware
 
-**Status:** Ready
+**Status:** Superseded / historical baseline; replaced by DG-017 for the new Pi
 **Owner:** SKK / Leva coordination
 **Source:** Cursor read-only repository review, 2026-07-16
 **Target:** Raspberry Pi 5 SSH verified at `leva@dinergate` using a local SSH config alias to `192.168.1.48` and operator-provided authentication. Note: Pi hostname is `dinergate`, but true LAN name resolution still depends on router DNS or mDNS/Avahi; this Hermes host currently uses the SSH alias.
@@ -118,7 +118,7 @@ python3 -m pytest test/test_syntax.py -q
 
 ### DG-002 — Servo HAT bench-safety and no-motion PCA9685 validation
 
-**Status:** Ready
+**Status:** Completed / historical no-motion groundwork
 **Owner:** SKK / Leva coordination
 **Source:** Sense HAT/camera bring-up completed, 2026-07-24
 **Target:** Dinergate Raspberry Pi 5 with servo HAT(s) physically installed, actuator rail treated as disconnected/off unless explicitly verified otherwise.
@@ -970,7 +970,55 @@ Aggregate:
 
 ## In Progress
 
-_None._
+### DG-017 — Bring up replacement Raspberry Pi as the Dinergate Fast Brain
+
+**Status:** In progress / read-only host baseline complete; physical stack confirmation pending
+**Owner:** SKK / Leva coordination
+**Source:** SKK reported a new Raspberry Pi and requested resuming Dinergate, 2026-08-06
+
+#### Objective
+
+Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast Brain without importing assumptions from the previous Pi/HAT stack. Validate compute, storage, networking, repository, ROS 2, and mock-only software first. Hardware buses and actuator paths remain non-actuating until the installed HAT/sensor/power arrangement is explicitly recorded and passes fresh no-motion checks.
+
+#### Read-only discovery completed
+
+- `dinergate.local` currently resolves to `192.168.1.49`; the historical target was `192.168.1.48`.
+- Key-based SSH as `leva@dinergate.local` succeeds.
+- Target reports `Raspberry Pi 5 Model B Rev 1.1`, revision `c04171`, `aarch64`, 4 CPU cores, and approximately `3.9 GiB` RAM.
+- Target OS is Ubuntu `26.04`; kernel is `7.0.0-1014-raspi`; Python is `3.14.4`.
+- Root filesystem reports `116G` total and `106G` free.
+- Target had approximately five minutes uptime during discovery.
+- ROS environment is unset; `ros2` and `colcon` are absent.
+- No Dinergate Git checkout was found at `~/dinergate` or `~/AI/projects/dinergate`.
+- `/dev/i2c-1`, `/dev/i2c-13`, and `/dev/i2c-14` exist.
+- No I2C scan, GPIO probe, package installation, PWM command, servo command, or power-state change was performed.
+- Coordinator repository was clean on `main`, `21` commits ahead of `origin/main`.
+- Local verification passed: robot package `24 passed`; simulation package `3 passed`; `compileall` and `git diff --check` passed.
+
+#### Required operator facts before hardware probing
+
+- Confirm `192.168.1.49` / `dinergate.local` is the new Raspberry Pi.
+- Record which HATs/sensors are physically installed, their stacking order, and whether the prior Sense HAT is present.
+- Record whether any servos are connected, their PCA9685 channels, and whether external servo-rail power is connected/on.
+- Confirm the robot body/linkages are disconnected or mechanically safe before any future motion card.
+
+#### Next safe implementation sequence
+
+1. Confirm target identity and physical hardware/power state.
+2. Sync the repository to the Pi without overwriting coordinator-only work; preserve the current `21`-commit local-ahead state.
+3. Select/install the ROS 2 distribution compatible with Ubuntu 26.04, then build the workspace.
+4. Run the complete stack with `use_mock_hardware:=true` and verify the real actuator gate refuses unsafe configuration.
+5. Run read-only OS/network/thermal/undervoltage checks.
+6. Only after physical-state confirmation, inventory I2C devices without changing PCA9685 mode, frequency, or channel registers.
+7. Treat the replacement Pi as a fresh experiment: do not assume the old Sense-HAT/PCA9685 conflict is fixed or reproduced until measured.
+
+#### Safety gates / non-goals
+
+- No servo PWM, gait, standing, walking, linkage-loaded motion, or autonomous movement.
+- No ServoKit/Blinka/PureIO actuator path; retain the project-owned `smbus2`/Linux `I2C_RDWR` backend and closed-by-default gates.
+- No Sense HAT and Servo HAT co-use until a fresh no-motion PCA9685 register map is clean.
+- No package installs, boot-overlay changes, I2C configuration writes, or reboot without an explicit scoped step and rollback note.
+- No push to GitHub until the local `21`-commit-ahead history is reviewed intentionally.
 
 ## Review
 
