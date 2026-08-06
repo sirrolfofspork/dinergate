@@ -972,7 +972,7 @@ Aggregate:
 
 ### DG-017 — Bring up replacement Raspberry Pi as the Dinergate Fast Brain
 
-**Status:** In progress / repository synchronized; ROS bootstrap awaiting operator-run sudo step
+**Status:** In progress / ROS build verified; reboot and mock-stack runtime verification pending
 **Owner:** SKK / Leva coordination
 **Source:** SKK reported a new Raspberry Pi and requested resuming Dinergate, 2026-08-06
 
@@ -1012,24 +1012,29 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - Target-side tests were not run because `pytest` is not installed; no dependency was installed implicitly.
 - Replaced the deleted temporary-bundle origin with the canonical repository URL: `git@github.com:sirrolfofspork/dinergate.git`. No GitHub authentication or push was attempted from the Pi.
 
-#### ROS 2 selection and privilege blocker
+#### ROS 2 installation and pre-reboot verification
 
 - Official ROS documentation confirms ROS 2 Lyrical Luth deb packages support Ubuntu Resolute 26.04 on arm64 and recommends Lyrical as the current stable distribution for this platform.
 - Selected the headless `ros-lyrical-ros-base` package plus `ros-dev-tools`; the desktop bundle is unnecessary for this Fast Brain target.
-- Verified official `ros2-apt-source` release `1.2.0` and downloaded its Resolute package successfully.
-- Installation stopped before any privileged change because `sudo -n` reported `interactive authentication is required` for user `leva`.
-- The downloaded package was removed from `/tmp`; ROS apt sources and ROS packages remain uninstalled.
-- Do not transmit a sudo password through chat or enable broad passwordless sudo. SKK should run the narrowly scoped bootstrap from an interactive Pi shell.
+- SKK completed the operator-authenticated install of official `ros2-apt-source` `1.2.0`, `ros-lyrical-ros-base` `0.13.0-3resolute.20260607.071346`, and `ros-dev-tools` `1.0.1`.
+- Sourcing `/opt/ros/lyrical/setup.sh` reports `ROS_DISTRO=lyrical`; the `ros2` CLI, `colcon`, `rosdep`, and `pytest 9.0.2` are present.
+- Target tests passed: `27 passed in 0.11s` across the robot and simulation test suites.
+- A clean `colcon build --symlink-install` completed: one package, `dinergate_robot`, succeeded; its installed prefix resolves under `~/dinergate/ros2_ws/install/dinergate_robot`.
+- Target remains clean for tracked files at commit `600d167`; build/install/log outputs are generated workspace artifacts.
+- `rosdep check` reports its normal first-use blocker: `sudo rosdep init` and user-level `rosdep update` have not yet been run.
+- Running kernel remains `7.0.0-1014-raspi`; installed kernel meta package is `7.0.0-1016.16`, `/var/run/reboot-required` is present, and `/boot/firmware/new` contains staged boot assets.
+- Pi login also warned that the connected supply is not capable of 5 A and peripheral power will be restricted. This is acceptable for current bare-Pi/mock-only work but not a final peripheral/actuator power baseline.
 
 #### Next safe implementation sequence
 
 1. Confirm target identity and physical hardware/power state.
 2. **Completed:** sync the repository to the Pi without overwriting coordinator-only work.
-3. Install ROS 2 Lyrical from the official ROS apt source using an operator-authenticated sudo session, then build the workspace.
-4. Run the complete stack with `use_mock_hardware:=true` and verify the real actuator gate refuses unsafe configuration.
-5. Run read-only OS/network/thermal/undervoltage checks.
-6. Only after physical-state confirmation, inventory I2C devices without changing PCA9685 mode, frequency, or channel registers.
-7. Treat the replacement Pi as a fresh experiment: do not assume the old Sense-HAT/PCA9685 conflict is fixed or reproduced until measured.
+3. **Completed:** install ROS 2 Lyrical and build the workspace.
+4. Operator runs `sudo rosdep init`, `rosdep update`, and `sudo reboot`; verify kernel `7.0.0-1016-raspi` and clean boot health after reconnect.
+5. Run the complete stack with `use_mock_hardware:=true` and verify the real actuator gate refuses unsafe configuration.
+6. Run read-only OS/network/thermal/undervoltage checks.
+7. Only after physical-state confirmation, inventory I2C devices without changing PCA9685 mode, frequency, or channel registers.
+8. Treat the replacement Pi as a fresh experiment: do not assume the old Sense-HAT/PCA9685 conflict is fixed or reproduced until measured.
 
 #### Safety gates / non-goals
 
