@@ -972,7 +972,7 @@ Aggregate:
 
 ### DG-017 — Bring up replacement Raspberry Pi as the Dinergate Fast Brain
 
-**Status:** In progress / bare-Pi compute and mock baseline verified; 5 A supply and hardware staging pending
+**Status:** In progress / 5 A supply verified; installed HAT stack fails no-motion PCA9685 map and Sense HAT sensor initialization
 **Owner:** SKK / Leva coordination
 **Source:** SKK reported a new Raspberry Pi and requested resuming Dinergate, 2026-08-06
 
@@ -1035,6 +1035,15 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - Do not suppress `pemmican-cli`, force a firmware current override, or infer 5 V / 5 A support from a generic 5 A cable/brick rating. Verify the exact advertised output profile and cable, or use the official Raspberry Pi 27 W supply.
 - SKK ordered a replacement supply optimized for Raspberry Pi 5 and explicitly rated at 5 V / 5.1 A. Keep HAT/peripheral staging blocked until it arrives, the Pi boots cleanly on it, and `pemmican-cli` no longer reports restricted peripheral power.
 - SKK also tested another PD source with a live voltage/current display. It booted the Pi cleanly at `39.7 C` with no matching boot-log power warnings and showed approximately `0.6 A` idle draw, but its printed 5 V profile is limited to 3 A. `pemmican-cli` correctly retained the no-5-A warning; this source is unsuitable for clearing the peripheral gate.
+- SKK installed the new Pi-compatible supply, continuity-tested and installed all HATs, and installed the camera. Servos remain unplugged and the servo-board `V+` rail remains unpowered. Exact supply model/cable are **TBD pending operator confirmation**.
+- On the new supply, `pemmican-cli` produced no warning and exited `0`, clearing the restricted-peripheral-power gate. The current boot showed no journal matches for undervoltage, brownout, throttling, voltage, or power-supply warnings; CPU temperature was `44.6 C` at roughly 15 minutes uptime.
+- The Pi is running kernel `7.0.0-1016-raspi`; `/var/run/reboot-required` requests kernel `7.0.0-1017-raspi` plus `linux-base`. No reboot was performed during this diagnostic pass.
+- Read-only hardware inventory showed PCA9685 primary address `0x40` and all-call address `0x70`; Sense HAT-related devices at `0x1c`, kernel-owned `0x46`, kernel-owned `0x5c`, `0x5f`, and `0x6a`; framebuffer `/dev/fb0`; and the expected I2C/media device nodes.
+- Non-root `rpicam-hello --list-cameras` enumerated camera `0` as `imx708_noir [4608x2592 10-bit RGGB]` with `1536x864`, `2304x1296`, and `4608x2592` modes. This validates enumeration only; no image or video was captured.
+- Four-pass no-motion PCA9685 register-map testing used one-byte register-pointer transactions followed by one-byte reads. It sent no mode, prescale, PWM, or channel-data writes. Control reads were stable at `MODE1=0x11`, `MODE2=0x04`, and `PRESCALE=0x1e`, each `4/4` successful.
+- The PCA9685 reproduced the exact historical stacked-Sense-HAT failure pattern despite the replacement Pi, validated supply, continuity-tested HATs, disconnected servos, and unpowered servo rail: channel registers `156 OK / 100 fail`; ALL_LED registers `4 OK / 12 fail`; repeated `Remote I/O error`. Channels `0`, `2`, `6`, `7`, `14`, and `15` were clean; channel `9` failed `16/16`; channels `1`, `5`, and `13` were mostly failing; channels `3`, `4`, `8`, `10`, `11`, and `12` partially failed. No servo motion test is permitted in this stack state.
+- `SenseHat()` constructed through the framebuffer, but orientation, accelerometer, gyroscope, and compass reads failed with `IMU Init Failed`; temperature and humidity failed with `Humidity Init Failed`. Kernel IIO exposed working pressure (`lps25h`) and magnetometer (`lsm9ds1_magn`) samples, while `lsm9ds1-accel` existed at `1-006a` without a bound driver and no humidity IIO device was instantiated. Treat Sense HAT sensing as only partially initialized.
+- Engineering interpretation: the exact PCA9685 failure reproduced across the old and replacement Pi under unloaded/unpowered actuator conditions, strongly reducing the likelihood of Pi hardware, servo load, servo wiring, or servo-rail power as causes. Remaining leading domains are stacked-HAT interaction, GPIO seating/stack geometry, I2C loading/pullups/signal integrity, Sense HAT driver/overlay behavior, or the PCA9685 HAT itself. The installed `1017` kernel should be tested after an operator-approved reboot before physical stack isolation.
 - `rosdep` is initialized and updated. `rosdep check` reports system dependencies satisfied, then flags missing Resolute mapping data for `ament_python`; this did not block tests or build and remains a metadata follow-up rather than a runtime dependency failure.
 - Post-reboot tests passed: `27 passed in 0.08s`.
 - Post-reboot `colcon build --symlink-install` passed: one package finished successfully.
