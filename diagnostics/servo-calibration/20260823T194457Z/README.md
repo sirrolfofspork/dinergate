@@ -271,6 +271,47 @@ Classification:
 - no body/joint mapping or ROS-axis sign can be assigned;
 - external `V+` was switched off after every sample.
 
+## Channel 3 samples
+
+Each channel-3 sample had separate SKK confirmation of restraint, observation, cutoff access, and external `V+` energized for that sample only. Every command used a 0.5-second bound and ended with FULL_OFF verification plus an independent 67-register map.
+
+| Pulse | Effective ticks | Actual duration | Operator observation | Cleanup/map |
+|---:|---:|---:|---|---|
+| 1400 µs | 287 | 0.5007227310006783 s | Clockwise twitch | FULL_OFF; 67/67 |
+| 1500 µs | 307 | 0.5007146489997467 s | Counterclockwise twitch | FULL_OFF; 67/67 |
+| 1600 µs | 328 | 0.500724471000467 s | Counterclockwise twitch | FULL_OFF; 67/67 |
+
+All preparations were already-ready at `50.028816598360656 Hz` with zero control writes. Post-maps retained `0x20/0x04/0x79` and 16/16 channels FULL_OFF. External `V+` was switched off after every sample.
+
+## Standalone characterization summary
+
+| Channel | 1400 µs | 1500 µs | 1600 µs |
+|---:|---|---|---|
+| 0 | Clockwise twitch | No visible movement | Counterclockwise twitch |
+| 1 | Clockwise twitch | Counterclockwise twitch | Twitch; direction indeterminate |
+| 2 | Clockwise twitch | Counterclockwise twitch | Probably counterclockwise |
+| 3 | Clockwise twitch | Counterclockwise twitch | Counterclockwise twitch |
+
+Confirmed facts:
+
+- every servo connected to channels 0–3 responded within the conservative 1400–1600 µs range;
+- all 12 bounded commands completed electronically;
+- every command was limited to one channel for 0.5 seconds;
+- every command ended with selected-channel FULL_OFF verification;
+- every independent post-command map was 67/67 clean with controls unchanged and 16/16 channels FULL_OFF;
+- external `V+` is off after the final sample.
+
+Deferred until a body exists:
+
+- leg and joint assignment;
+- horn installation at mechanical neutral;
+- ROS-axis direction;
+- non-binding mechanical pulse limits;
+- light-load validation;
+- production calibration updates.
+
+`robot.yaml` remains unchanged. The current data characterizes standalone bench response only and must not be treated as assembled-robot calibration.
+
 ## Next gate
 
-Channel 2 bench characterization is complete within the conservative range. A possible next diagnostic is the standalone servo on channel 3 at 1500 µs for no more than 0.5 seconds. It requires fresh confirmation of restraint, observation of channel 3, cutoff access, and external rail state.
+No further powered servo work is justified until the body is printed and the servos can be assigned to documented joints. After assembly, repeat calibration one joint at a time with linkages initially removed, establish horn neutral, then identify conservative mechanical limits without driving to stall.

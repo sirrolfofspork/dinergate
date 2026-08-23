@@ -1217,7 +1217,7 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 ### DG-021 — Supervised per-channel servo calibration
 
-**Status:** In progress / powered motion gated
+**Status:** Done — standalone response characterized; mechanical mapping deferred until body assembly
 
 **Purpose:** Establish the physical channel map, neutral response, direction, and conservative pulse observations for PCA9685 channels 0–3 before any coordinated stance.
 
@@ -1240,14 +1240,16 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - [x] Rail-off preflight is 67/67 clean at 50 Hz with all channels FULL_OFF.
 - [x] Each completed powered sample has separate SKK confirmation of restraint/unloaded state, observed component, and cutoff access.
 - [x] Each completed sample ends FULL_OFF with a clean independent register map.
-- [ ] Channel mapping, neutral response, and observed direction are documented for channels 0–3.
-- [ ] Production `robot.yaml` remains unchanged until observations support specific values.
+- [x] Standalone PCA channel/servo identity and raw observed directions are documented for channels 0–3; mechanical leg/joint mapping is explicitly deferred until body assembly.
+- [x] Production `robot.yaml` remains unchanged; no assembled-robot calibration values are claimed.
+
+**Result:** All four standalone servos responded within 1400–1600 µs across 12 separately authorized, 0.5-second single-channel samples. Every sample completed with verified FULL_OFF and a clean 67/67 map. External `V+` is off. Body-dependent mapping, horn neutral, ROS direction, and mechanical limits remain deferred.
 
 **Evidence root:** `diagnostics/servo-calibration/20260823T194457Z/`.
 
-**Current authorization:** Channels 0–2 completed 1400/1500/1600 µs samples with verified FULL_OFF cleanup and clean maps. External `V+` is off. No channel-3 sample is authorized until the physical gate is reconfirmed.
+**Current authorization:** All channel 0–3 samples are complete. External `V+` is off. No further powered servo work is authorized before body assembly and a new mechanical-calibration gate.
 
-**Progress:** Standalone channels 0–2 respond within the conservative range; raw directions and uncertainty are documented. The robot body is not yet printed, so leg mapping and ROS-axis direction cannot be established. Channel 3 remains uncharacterized. Production `robot.yaml` is unchanged.
+**Progress:** Standalone channels 0–3 respond within the conservative range; raw directions and uncertainty are documented. The robot body is not yet printed, so leg mapping, horn neutral, mechanical limits, and ROS-axis direction are deferred. Production `robot.yaml` is unchanged.
 
 ## Review
 
