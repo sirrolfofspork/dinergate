@@ -181,6 +181,55 @@ Classification:
 - external `V+` was switched off after the sample;
 - no opposite-offset sample was included in this authorization.
 
+## Channel 0 negative-offset sample
+
+SKK separately reconfirmed restraint, observation of the channel-0 servo, immediate cutoff access, and external `V+` energized for exactly one channel-0 sample at 1400 µs for 0.5 seconds.
+
+Software report:
+
+```text
+outcome=completed
+preparation.already_ready=true
+preparation.controls_written=false
+effective_frequency_hz=50.028816598360656
+effective_tick_count=287
+command.attempted=true
+command.succeeded=true
+elapsed_duration_s=0.5007308899998861
+cleanup.off_channel_succeeded=true
+cleanup.readback_registers=[0x00,0x00,0x00,0x10]
+cleanup.readback_full_off=true
+```
+
+Independent post-sample map:
+
+```text
+67/67 successful reads
+0 failed reads
+MODE1=0x20
+MODE2=0x04
+PRE_SCALE=0x79
+16/16 channels FULL_OFF
+```
+
+Operator observation:
+
+```text
+Visible clockwise twitch from SKK's viewing position.
+```
+
+## Channel 0 classification
+
+```text
+1400 µs -> clockwise twitch
+1500 µs -> no visible displacement
+1600 µs -> counterclockwise twitch
+```
+
+This establishes a coherent bounded response around neutral for the standalone servo connected to channel 0. The robot body is not yet printed, so no leg/joint identity or ROS-axis sign can be assigned. Production `robot.yaml` remains unchanged.
+
+External `V+` was switched off after the sample.
+
 ## Next gate
 
-A possible next diagnostic is one channel-0 negative sample at 1400 µs for no more than 0.5 seconds, followed by immediate FULL_OFF and an independent map. That test requires fresh confirmation of restraint, watched component, cutoff access, and external rail state.
+Channel 0 bench characterization is complete within the current conservative range. A possible next diagnostic is the standalone servo on channel 1 at 1500 µs for no more than 0.5 seconds. It requires fresh confirmation of restraint, observation of the channel-1 servo, cutoff access, and external rail state.
