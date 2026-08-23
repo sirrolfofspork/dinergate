@@ -1080,6 +1080,46 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - No package installs, boot-overlay changes, I2C configuration writes, or reboot without an explicit scoped step and rollback note.
 - No push to GitHub until the local-ahead history is reviewed intentionally.
 
+### DG-018 — Software-only stacked-HAT EEPROM isolation
+
+**Status:** Completed / Case D; no servo or PCA9685 data writes
+**Owner:** SKK / Leva coordination
+**Source:** Controlled cold-boot test requested 2026-08-23 after the same stacked-HAT failure reproduced on two Pi 5 units and kernels `1016`/`1017`.
+
+#### Test configuration
+
+- Both HATs remained physically stacked; no servos connected; servo `V+` unpowered.
+- Preserved the exact pre-test evidence under `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/`.
+- SKK read the physical PCB marking as `Sense Hat version 2`; selected `rpi-sense-v2` rather than guessing.
+- Created target rollback backup `/boot/firmware/config.txt.pre-stacked-hat-eeprom-test-20260823T141219Z`; its SHA-256 matches the preserved pre-test config.
+- Applied only the diagnostic boot delta: `force_eeprom_read=0`, empty `dtoverlay=`, retained `dtparam=i2c_arm=on`, and manually loaded `dtoverlay=rpi-sense-v2`.
+- Halted the Pi; SKK performed the requested full power-off/on cold cycle. The off interval was operator-executed rather than software-timed.
+- Firmware log loaded only the intended manual `rpi-sense-v2` HAT overlay; `/proc/device-tree/hat` was absent; GPIO0/1 ID pins showed no active function while GPIO2/3 remained SDA1/SCL1.
+
+#### Corrected PCA9685 diagnostic
+
+- Added a repo-owned 67-register, combined-`I2C_RDWR`, read-only diagnostic with per-attempt JSONL and tests.
+- Excludes `ALL_LED_*` readback from pass/fail criteria.
+- Correct defined reset values are `MODE1=0x11`, `MODE2=0x04`, `PRE_SCALE=0x1e`, and channel LED registers `0x00`.
+- Local targeted tests passed: `10 passed`.
+- Pre-change: `43` registers succeeded, `24` exhausted retries, `72` `errno 121` attempts.
+- Post-cold-boot: `42` registers succeeded, `25` exhausted retries, `76` `errno 121` attempts, and `9` successfully read channel registers mismatched reset state.
+- All `24` pre-change failed registers failed again; `LED1_ON_H` became one additional post-boot failure.
+
+#### Sense HAT result
+
+- Boot-time pressure and magnetometer probes logged `lost arbitration`, `SDA stuck at low`, and `-121` Who-Am-I failures.
+- Only the `0x46` Sense HAT MFD bound; `0x1c`, `0x5c`, and `0x6a` remained unbound and no IIO sensor devices exposed raw/scaled samples.
+- `SenseHat()` constructed, but five samples returned all-zero acceleration/gyro/magnetometer/orientation; acceleration norm was `0.0 g`, physically invalid.
+- Humidity and humidity-derived temperature failed initialization; pressure and pressure-derived temperature returned invalid zero values.
+
+#### Classification and next action
+
+- **Case D:** PCA9685 corrupt, Sense HAT invalid.
+- EEPROM suppression and manual overlay selection did not resolve the stack, weakening firmware HAT auto-detection as the primary cause.
+- Keep servo output blocked. Next escalation is runtime-bus electrical characterization: pull-up resistance, SDA/SCL voltages/waveforms, then a documented lower-I2C-baud cold-boot test or hardware interposer/alternate bus.
+- Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
+
 ## Review
 
 _None._

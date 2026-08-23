@@ -1,0 +1,15 @@
+DEVICE=/sys/bus/iio/devices/iio:device0
+name=lsm9ds1_magn
+in_magn_x_raw=31573
+in_magn_y_raw=4215
+in_magn_z_raw=in_magn_x_scale=cat: /sys/bus/iio/devices/iio:device0/in_magn_z_raw: Remote I/O error
+0.000146
+in_magn_y_scale=0.000146
+in_magn_z_scale=0.000146
+DEVICE=/sys/bus/iio/devices/iio:device1
+name=lps25h
+in_pressure_raw=4093438
+in_temp_raw=27153
+in_pressure_scale=0.000024414
+in_temp_scale=2.083333333
+in_temp_offset=20400.000000000

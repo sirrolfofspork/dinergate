@@ -1,0 +1,8 @@
+Name:   rpi-sense
+
+Info:   Raspberry Pi Sense HAT
+
+Usage:  dtoverlay=rpi-sense
+
+Params: <None>
+

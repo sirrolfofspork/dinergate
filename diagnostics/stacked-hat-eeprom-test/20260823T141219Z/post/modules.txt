@@ -1,0 +1,14 @@
+st_magn_i2c            12288  0
+st_pressure_i2c        12288  0
+st_pressure            16384  2 st_pressure_i2c,st_pressure_spi
+st_magn                16384  2 st_magn_i2c,st_magn_spi
+st_sensors_i2c         12288  2 st_pressure_i2c,st_magn_i2c
+st_sensors             28672  6 st_pressure,st_pressure_i2c,st_magn_i2c,st_pressure_spi,st_magn,st_magn_spi
+industrialio          131072  9 st_pressure,industrialio_triggered_buffer,st_sensors,st_pressure_i2c,kfifo_buf,st_magn_i2c,st_pressure_spi,st_magn,st_magn_spi
+sensehat_joystick      12288  0
+rpisense_fb            16384  1
+simple_mfd_i2c         16384  0
+regmap_i2c             12288  2 simple_mfd_i2c,st_sensors_i2c
+i2c_designware_platform    12288  0
+i2c_designware_core    40960  1 i2c_designware_platform
+i2c_brcmstb            24576  0

@@ -1,0 +1,107 @@
+[
+  {
+    "file": "uname-a.txt",
+    "command": "uname -a",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 111
+  },
+  {
+    "file": "boot-config.txt",
+    "command": "cat /boot/firmware/config.txt",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 1842
+  },
+  {
+    "file": "i2cdetect-list.txt",
+    "command": "i2cdetect -l",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 251
+  },
+  {
+    "file": "i2cdetect-bus1.txt",
+    "command": "i2cdetect -y 1",
+    "sudo": true,
+    "returncode": 0,
+    "bytes": 477
+  },
+  {
+    "file": "dtoverlay-list.txt",
+    "command": "dtoverlay -l 2>&1 || true",
+    "sudo": true,
+    "returncode": 0,
+    "bytes": 20
+  },
+  {
+    "file": "sense-overlays.txt",
+    "command": "ls -l /boot/firmware/overlays/rpi-sense*.dtbo 2>&1",
+    "sudo": false,
+    "returncode": 2,
+    "bytes": 87
+  },
+  {
+    "file": "dtoverlay-help-rpi-sense.txt",
+    "command": "dtoverlay -h rpi-sense 2>&1",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 96
+  },
+  {
+    "file": "dtoverlay-help-rpi-sense-v2.txt",
+    "command": "dtoverlay -h rpi-sense-v2 2>&1",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 105
+  },
+  {
+    "file": "hat-device-tree.txt",
+    "command": "for f in /proc/device-tree/hat/*; do [ -f \"$f\" ] || continue; printf '%s: ' \"$f\"; od -An -tx1 -v \"$f\" | tr -d '\\n '; printf ' | '; tr -d '\\000' < \"$f\" 2>/dev/null || true; printf '\\n'; done",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 0
+  },
+  {
+    "file": "i2c-sysfs-bindings.txt",
+    "command": "for d in /sys/bus/i2c/devices/*; do [ -e \"$d\" ] || continue; printf '%s' \"$d\"; [ -L \"$d/driver\" ] && printf ' driver=%s' \"$(basename \"$(readlink -f \"$d/driver\")\")\"; [ -f \"$d/name\" ] && printf ' name=%s' \"$(cat \"$d/name\")\"; [ -f \"$d/modalias\" ] && printf ' modalias=%s' \"$(cat \"$d/modalias\")\"; printf '\\n'; done",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 862
+  },
+  {
+    "file": "iio-inventory.txt",
+    "command": "for d in /sys/bus/iio/devices/iio:device*; do [ -e \"$d\" ] || continue; echo DEVICE=$d; for f in name in_*_raw in_*_scale in_*_offset; do for p in $d/$f; do [ -f \"$p\" ] && printf '%s=' \"$(basename \"$p\")\" && cat \"$p\"; done; done; done",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 437
+  },
+  {
+    "file": "hwmon-inventory.txt",
+    "command": "for d in /sys/class/hwmon/hwmon*; do [ -e \"$d\" ] || continue; echo DEVICE=$d; [ -f \"$d/name\" ] && cat \"$d/name\"; [ -L \"$d/device/driver\" ] && echo DRIVER=$(basename \"$(readlink -f \"$d/device/driver\")\"); done",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 162
+  },
+  {
+    "file": "device-tree-sense-paths.txt",
+    "command": "find /proc/device-tree -maxdepth 8 -type f 2>/dev/null | grep -Ei 'sense|lsm|hts|lps|humidity|pressure|imu|magnet|i2c' | sort || true",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 0
+  },
+  {
+    "file": "kernel-sense-i2c-log.txt",
+    "command": "dmesg | grep -Ei 'sense|i2c|lsm|hts|lps|rpi-sense|pca9685|hat' | tail -n 300",
+    "sudo": true,
+    "returncode": 0,
+    "bytes": 3343
+  },
+  {
+    "file": "modules.txt",
+    "command": "lsmod | grep -Ei 'sense|iio|lsm|hts|lps|pca|i2c' || true",
+    "sudo": false,
+    "returncode": 0,
+    "bytes": 793
+  }
+]

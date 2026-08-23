@@ -1,0 +1,4 @@
+      464      2 -rwxr-xr-x   1 root     root         1540 Aug 22 20:17 /boot/firmware/current/overlays/rpi-sense-v2.dtbo
+      465      2 -rwxr-xr-x   1 root     root         1536 Aug 22 20:17 /boot/firmware/current/overlays/rpi-sense.dtbo
+      878      2 -rwxr-xr-x   1 root     root         1540 Aug  6 16:10 /boot/firmware/old/overlays/rpi-sense-v2.dtbo
+      879      2 -rwxr-xr-x   1 root     root         1536 Aug  6 16:10 /boot/firmware/old/overlays/rpi-sense.dtbo

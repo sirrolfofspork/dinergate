@@ -1,0 +1,8 @@
+{
+  "target_backup": "/boot/firmware/config.txt.pre-stacked-hat-eeprom-test-20260823T141219Z",
+  "pre_sha256": "a12426d2d8a5a26020ad44721ea9e8351f7011fdc9c7cb662e8c47dde426c006",
+  "backup_sha256": "a12426d2d8a5a26020ad44721ea9e8351f7011fdc9c7cb662e8c47dde426c006",
+  "under_test_sha256": "52f053fd8b20f038211a3495010c9d47f0eb73dd6fb680fa01e1189b9e003805",
+  "sense_hat_revision_source": "SKK physical PCB marking: Sense Hat version 2",
+  "manual_overlay": "rpi-sense-v2"
+}

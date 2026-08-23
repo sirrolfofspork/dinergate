@@ -1,0 +1,6 @@
+
+014645.520: Loaded overlay 'bcm2712d0'
+014820.991: Loaded overlay 'imx708'
+015072.539: Loaded overlay 'vc4-kms-v3d-pi5'
+015209.682: Loaded overlay 'dwc2'
+015253.308: Loaded overlay 'rpi-sense-v2'

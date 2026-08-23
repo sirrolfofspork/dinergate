@@ -1,0 +1,10 @@
+DEVICE=/sys/class/hwmon/hwmon0
+cpu_thermal
+temp1_input=45750
+DEVICE=/sys/class/hwmon/hwmon1
+rpi_volt
+DRIVER=raspberrypi-hwmon
+DEVICE=/sys/class/hwmon/hwmon2
+rp1_adc
+DRIVER=rp1-adc
+temp1_input=45013

@@ -1,0 +1,1 @@
+ls: cannot access '/boot/firmware/overlays/rpi-sense*.dtbo': No such file or directory

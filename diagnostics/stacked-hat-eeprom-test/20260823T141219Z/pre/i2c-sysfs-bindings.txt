@@ -1,0 +1,10 @@
+/sys/bus/i2c/devices/1-001c driver=st-magn-i2c name=lsm9ds1_magn modalias=of:Nlsm9ds1-magnT(null)Cst,lsm9ds1-magn
+/sys/bus/i2c/devices/1-0046 driver=simple-mfd-i2c name=sensehat modalias=of:NsensehatT(null)Craspberrypi,sensehat
+/sys/bus/i2c/devices/1-005c driver=st-press-i2c name=lps25h modalias=of:Nlps25h-pressT(null)Cst,lps25h-press
+/sys/bus/i2c/devices/1-006a name=lsm9ds1-accel modalias=of:Nlsm9ds1-accel6aT(null)Cst,lsm9ds1-accel
+/sys/bus/i2c/devices/11-000c driver=dw9807 name=dw9817-vcm modalias=of:Ndw9817T(null)Cdongwoon,dw9817-vcm
+/sys/bus/i2c/devices/11-001a driver=imx708 name=imx708 modalias=of:Nimx708T(null)Csony,imx708
+/sys/bus/i2c/devices/i2c-1 name=Synopsys DesignWare I2C adapter
+/sys/bus/i2c/devices/i2c-11 name=Synopsys DesignWare I2C adapter
+/sys/bus/i2c/devices/i2c-13 name=107d508200.i2c
+/sys/bus/i2c/devices/i2c-14 name=107d508280.i2c
