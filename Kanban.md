@@ -1138,6 +1138,10 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - The established repo-transport no-motion sequence wrote only MODE1/MODE2/PRESCALE and restored `MODE1=0x20`, `MODE2=0x04`, `PRE_SCALE=0x79` (`50.0288 Hz`). All 64 channel bytes remained unchanged, all 16 channels remained FULL_OFF, and an independent post-restore map was `67/67` clean with zero errors.
 - Cleanup/50 Hz evidence: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/servo-hat-only/20260823T172645Z/post-overlay-cleanup/20260823T173338Z/README.md`.
 - Physical motion remains blocked. Next gate: connect intended servos with rail off and rerun the map; then rail on with channels FULL_OFF and rerun before any supervised single-channel motion.
+- **Hardware reintroduction passed:** SKK connected servos to channels `0–3` with external rail off; map remained `67/67` clean. Cold-boot-reset PCA state was restored to `MODE1=0x20`, `MODE2=0x04`, `PRE_SCALE=0x79` using zero channel writes, and the post-map remained clean.
+- SKK then energized external Servo HAT power with cutoff access and reported no unexpected movement. The rail-on map remained `67/67` clean, all channels FULL_OFF, and byte-for-byte identical to the rail-off post-50-Hz map.
+- Hardware reintroduction evidence: `diagnostics/hardware-reintroduction/20260823T174603Z/README.md`.
+- Motion is still unperformed and requires explicit confirmation of unloaded/restraint state, observation, cutoff access, selected channel, pulse, and duration.
 - Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
 
 ## Review
