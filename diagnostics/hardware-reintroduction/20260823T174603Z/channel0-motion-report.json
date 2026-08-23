@@ -1,0 +1,53 @@
+{
+  "after_controls": {
+    "MODE1": "0x20",
+    "MODE2": "0x04",
+    "PRE_SCALE": "0x79"
+  },
+  "authorized_scope": {
+    "channel": 0,
+    "maximum_duration_s": 0.5,
+    "pulse_us": 1500
+  },
+  "before_controls": {
+    "MODE1": "0x20",
+    "MODE2": "0x04",
+    "PRE_SCALE": "0x79"
+  },
+  "channel0_after_cleanup": [
+    "0x00",
+    "0x00",
+    "0x00",
+    "0x10"
+  ],
+  "cleanup_attempted": true,
+  "cleanup_verified": true,
+  "commanded_duration_s": 0.5007524779999812,
+  "controls_unchanged": true,
+  "finished_utc": "2026-08-23T17:53:16.356331+00:00",
+  "motion_started": true,
+  "motion_started_utc": "2026-08-23T17:53:15.851567+00:00",
+  "started_utc": "2026-08-23T17:53:15.819437+00:00",
+  "write_log": [
+    {
+      "attempt": 1,
+      "payload": [
+        "0x06",
+        "0x00",
+        "0x00",
+        "0x33",
+        "0x01"
+      ]
+    },
+    {
+      "attempt": 1,
+      "payload": [
+        "0x06",
+        "0x00",
+        "0x00",
+        "0x00",
+        "0x10"
+      ]
+    }
+  ]
+}

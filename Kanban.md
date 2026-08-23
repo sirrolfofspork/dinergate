@@ -1141,7 +1141,8 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - **Hardware reintroduction passed:** SKK connected servos to channels `0–3` with external rail off; map remained `67/67` clean. Cold-boot-reset PCA state was restored to `MODE1=0x20`, `MODE2=0x04`, `PRE_SCALE=0x79` using zero channel writes, and the post-map remained clean.
 - SKK then energized external Servo HAT power with cutoff access and reported no unexpected movement. The rail-on map remained `67/67` clean, all channels FULL_OFF, and byte-for-byte identical to the rail-off post-50-Hz map.
 - Hardware reintroduction evidence: `diagnostics/hardware-reintroduction/20260823T174603Z/README.md`.
-- Motion is still unperformed and requires explicit confirmation of unloaded/restraint state, observation, cutoff access, selected channel, pulse, and duration.
+- SKK explicitly approved one unloaded/restrained channel-0 test while watching with immediate cutoff access: `1500 µs` for `0.5 s`, then immediate FULL_OFF. Both writes succeeded on attempt 1; cleanup readback passed; controls stayed at `0x20/0x04/0x79`; post-motion map was `67/67` clean. SKK observed channel 0 moved normally and stopped, then de-energized external Servo HAT power.
+- No sweep, gait, multi-channel command, or repeat motion was issued.
 - Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
 
 ## Review

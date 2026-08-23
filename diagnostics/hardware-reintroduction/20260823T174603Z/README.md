@@ -78,19 +78,11 @@ The Servo HAT-only system passed both non-motion hardware reintroduction gates:
 1. servos connected on channels 0–3 with external rail off;
 2. external rail powered with channels FULL_OFF.
 
-Communication remains clean and the PCA9685 remains at verified nominal 50 Hz. The system is now eligible for—but has **not yet performed**—one explicitly approved, supervised, unloaded, single-channel motion test.
+Communication remained clean and the PCA9685 remained at verified nominal 50 Hz.
 
-## Motion gate
+## Supervised channel-0 motion
 
-Before any pulse is sent, SKK must explicitly confirm:
-
-- the mechanism is unloaded or safely restrained;
-- he is watching the selected servo;
-- immediate external-power cutoff is available;
-- the selected channel is confirmed;
-- the allowed pulse and duration are confirmed.
-
-Recommended first motion scope:
+SKK explicitly confirmed that the mechanism was unloaded or safely restrained, he was watching channel 0, and immediate external-power cutoff was available. The approved scope was exactly:
 
 ```text
 channel 0 only
@@ -100,4 +92,33 @@ immediate FULL_OFF cleanup
 post-motion read-only verification
 ```
 
-No sweep, gait, multi-channel command, or repeated movement is authorized by this report.
+The retained utility [`channel0-motion-20260823T175249Z.py`](channel0-motion-20260823T175249Z.py) refused execution without `--execute`, then enforced the following preconditions before motion:
+
+- `MODE1=0x20`, `MODE2=0x04`, `PRE_SCALE=0x79`;
+- every channel exactly FULL_OFF;
+- no broader motion scope.
+
+Writes issued:
+
+```text
+channel 0 neutral: [0x06, 0x00, 0x00, 0x33, 0x01]
+channel 0 FULL_OFF cleanup: [0x06, 0x00, 0x00, 0x00, 0x10]
+```
+
+Both writes succeeded on their first attempt. Commanded duration was `0.5007524779999812` seconds. Cleanup readback verified channel 0 as `[0x00, 0x00, 0x00, 0x10]`, and MODE1/MODE2/PRE_SCALE remained unchanged.
+
+The post-motion map confirmed:
+
+```text
+67 successful final reads
+0 failed reads
+0 error attempts
+MODE1=0x20
+MODE2=0x04
+PRE_SCALE=0x79
+channel 0 FULL_OFF
+```
+
+SKK observed: **channel 0 moved normally, then stopped**.
+
+After the test, SKK de-energized external Servo HAT power. No sweep, gait, multi-channel command, or repeat motion was issued.
