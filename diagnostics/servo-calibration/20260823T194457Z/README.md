@@ -230,6 +230,26 @@ This establishes a coherent bounded response around neutral for the standalone s
 
 External `V+` was switched off after the sample.
 
+## Channel 1 samples
+
+Each channel-1 sample had separate SKK confirmation of restraint, observation, cutoff access, and external `V+` energized for that sample only. Every command used a 0.5-second bound and ended with selected-channel FULL_OFF verification plus an independent 67-register map.
+
+| Pulse | Effective ticks | Actual duration | Operator observation | Cleanup/map |
+|---:|---:|---:|---|---|
+| 1400 µs | 287 | 0.5007196300002761 s | Clockwise twitch | FULL_OFF; 67/67 |
+| 1500 µs | 307 | 0.5007262230001288 s | Counterclockwise twitch | FULL_OFF; 67/67 |
+| 1600 µs | 328 | 0.5007151670001804 s | Twitch; direction hard to determine | FULL_OFF; 67/67 |
+
+All three preparations were already-ready at `50.028816598360656 Hz` and required zero control writes. Each post-map retained `MODE1=0x20`, `MODE2=0x04`, `PRE_SCALE=0x79`, and 16/16 channels FULL_OFF.
+
+Classification:
+
+- the standalone servo on channel 1 responds throughout the conservative 1400–1600 µs range;
+- 1400 µs produced a clearly clockwise response;
+- the raw 1500/1600 observations are retained without inferring a precise direction curve because each sample began from the servo's prior unpowered mechanical position;
+- no body/joint mapping or ROS-axis sign can be assigned;
+- external `V+` was switched off after every sample.
+
 ## Next gate
 
-Channel 0 bench characterization is complete within the current conservative range. A possible next diagnostic is the standalone servo on channel 1 at 1500 µs for no more than 0.5 seconds. It requires fresh confirmation of restraint, observation of the channel-1 servo, cutoff access, and external rail state.
+Channel 1 bench characterization is complete within the current conservative range. A possible next diagnostic is the standalone servo on channel 2 at 1500 µs for no more than 0.5 seconds. It requires fresh confirmation of restraint, observation of channel 2, cutoff access, and external rail state.

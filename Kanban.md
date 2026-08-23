@@ -1245,9 +1245,9 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 **Evidence root:** `diagnostics/servo-calibration/20260823T194457Z/`.
 
-**Current authorization:** Channel 0 completed 1400/1500/1600 µs samples with clockwise/no-displacement/counterclockwise observations, verified FULL_OFF cleanup, and clean maps. External `V+` is off. No channel-1 sample is authorized until the physical gate is reconfirmed.
+**Current authorization:** Channels 0 and 1 completed 1400/1500/1600 µs samples with verified FULL_OFF cleanup and clean maps. Channel 0 observed clockwise/no-displacement/counterclockwise; channel 1 observed clockwise/counterclockwise/indeterminate twitch in 1400/1500/1600 order. External `V+` is off. No channel-2 sample is authorized until the physical gate is reconfirmed.
 
-**Progress:** Standalone channel-0 servo response is characterized around neutral. The robot body is not yet printed, so leg mapping and ROS-axis direction cannot be established. Channels 1–3 remain uncharacterized. Production `robot.yaml` is unchanged.
+**Progress:** Standalone channels 0–1 respond within the conservative range. The robot body is not yet printed, so leg mapping and ROS-axis direction cannot be established. Channels 2–3 remain uncharacterized. Production `robot.yaml` is unchanged.
 
 ## Review
 
