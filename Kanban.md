@@ -1215,6 +1215,40 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 **Result:** Timeout now performs a latched hardware disarm rather than status-only publication. Callback write failures enter observable terminal fault disarm. Both method-level and real-rclpy rail-off tests passed with no targets or motion writes; external servo rail remained off.
 
+### DG-021 — Supervised per-channel servo calibration
+
+**Status:** In progress / powered motion gated
+
+**Purpose:** Establish the physical channel map, neutral response, direction, and conservative pulse observations for PCA9685 channels 0–3 before any coordinated stance.
+
+**Scope:**
+
+- Add or adapt a checked-in utility for exactly one selected channel and one selected pulse per invocation.
+- Require an explicit motion flag and reject ambiguous/multi-channel calibration requests.
+- Prepare and verify the PCA9685 through the DG-019 backend before output.
+- Hold each authorized pulse for at most 0.5 seconds, then immediately command FULL_OFF in `finally` and verify readback.
+- Capture software evidence separately from SKK's observed servo, direction, displacement, sound, and power behavior.
+- Begin at 1500 µs neutral; consider only separately authorized ±100 µs samples after neutral observation.
+- Record results without changing production calibration until the mapping is physically established.
+
+**Non-goals:** No sweeps, endpoint discovery, simultaneous servos, linkage-loaded movement, stance, gait, or walking.
+
+**Acceptance checks:**
+
+- [x] Closed gate opens no hardware transport and issues no writes.
+- [x] Tests prove one channel/one pulse, duration bound, preparation requirement, and cleanup on success/failure.
+- [x] Rail-off preflight is 67/67 clean at 50 Hz with all channels FULL_OFF.
+- [x] Each completed powered sample has separate SKK confirmation of restraint/unloaded state, observed component, and cutoff access.
+- [x] Each completed sample ends FULL_OFF with a clean independent register map.
+- [ ] Channel mapping, neutral response, and observed direction are documented for channels 0–3.
+- [ ] Production `robot.yaml` remains unchanged until observations support specific values.
+
+**Evidence root:** `diagnostics/servo-calibration/20260823T194457Z/`.
+
+**Current authorization:** The channel-0 1500 µs neutral sample completed with verified FULL_OFF cleanup and no visible movement. External `V+` is off. No offset sample is authorized until the physical gate is reconfirmed.
+
+**Progress:** Channel 0 neutral response recorded; mapping/direction remain unresolved. Production `robot.yaml` is unchanged.
+
 ## Review
 
 _None._

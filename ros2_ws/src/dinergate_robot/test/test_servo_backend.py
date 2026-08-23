@@ -594,5 +594,19 @@ def test_rejects_out_of_range_angle_before_pwm_write():
     assert motion_payloads == []
 
 
+def test_read_channel_registers_and_full_off_verification():
+    fake_transport = FakeTransport(initial_registers=canonical_ready_registers())
+    backend = build_hardware_backend(fake_transport)
+    backend.prepare_for_output()
+    backend.write_pulse_us(0, 1500)
+    backend.off_channel(0)
+
+    assert backend.read_channel_registers(0) == (0, 0, 0, 0x10)
+    assert backend.is_channel_full_off(0) is True
+
+    fake_transport.registers[channel_register_base(0)] = 0x01
+    assert backend.is_channel_full_off(0) is False
+
+
 def test_legacy_duty_cycle_conversion_remains_available():
     assert pulse_us_to_duty_cycle(1500, 50) == 4915

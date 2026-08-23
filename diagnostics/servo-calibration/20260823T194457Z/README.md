@@ -1,0 +1,141 @@
+# DG-021 — Supervised per-channel servo calibration
+
+**Evidence root:** `20260823T194457Z`
+**Target:** `leva@dinergate.local`
+**Kernel:** `7.0.0-1017-raspi`
+
+## Purpose
+
+Establish PCA9685 channel mapping, neutral response, and observed servo direction one bounded sample at a time before any coordinated stance or gait work.
+
+Production calibration in `robot.yaml` remains unchanged until physical observations support specific channel, direction, and neutral values.
+
+## Safety scope
+
+The DG-021 single-sample mode permits only:
+
+- exactly one channel;
+- one pulse between 1400 and 1600 µs;
+- one hold no longer than 0.5 seconds;
+- explicit `--enable-motion` authorization;
+- DG-019 `prepare_for_output()` before output;
+- selected-channel FULL_OFF cleanup in `finally`;
+- selected-channel register readback after cleanup;
+- one machine-parseable JSON report that explicitly does not claim physical movement.
+
+No sweep, simultaneous channels, endpoint discovery, loaded stance, gait, or walking is authorized.
+
+## Software verification
+
+Independent local verification before target use:
+
+```text
+robot package: 87 passed
+simulation: 3 passed
+compileall: passed
+git diff --check: passed
+```
+
+Tests prove:
+
+- a closed motion gate constructs no backend;
+- invalid channel count, pulse, or duration constructs no backend;
+- single-sample mode writes exactly one selected-channel pulse;
+- requested sleep is bounded to at most 0.5 seconds;
+- cleanup is attempted after successful output, write failure, and sleep failure;
+- cleanup FULL_OFF is verified by register readback;
+- deinitialization failure is included in the same single JSON object;
+- software output is not represented as observed physical movement.
+
+## Target closed-gate smoke
+
+Command scope:
+
+```text
+channel=0
+pulse_us=1500
+duration_s=0.5
+enable_motion=false
+```
+
+Result:
+
+```text
+return_code=2
+outcome=refused
+command.attempted=false
+cleanup.attempted=false
+```
+
+The refusal occurred before backend construction or transport access.
+
+## Rail-off preflight
+
+External Servo HAT `V+` remained off.
+
+```text
+67/67 successful reads
+0 failed reads
+MODE1=0x20
+MODE2=0x04
+PRE_SCALE=0x79
+16/16 channels FULL_OFF
+```
+
+## Channel 0 neutral sample
+
+SKK separately confirmed before execution:
+
+- mechanism unloaded or safely restrained;
+- watching the servo connected to channel 0;
+- immediate external-power cutoff available;
+- external Servo HAT `V+` energized for this sample only;
+- exact authorization: channel 0, 1500 µs, 0.5 seconds.
+
+Software report:
+
+```text
+outcome=completed
+preparation.already_ready=true
+preparation.controls_written=false
+effective_frequency_hz=50.028816598360656
+effective_tick_count=307
+command.attempted=true
+command.succeeded=true
+elapsed_duration_s=0.5007165910001277
+cleanup.off_channel_succeeded=true
+cleanup.readback_registers=[0x00,0x00,0x00,0x10]
+cleanup.readback_full_off=true
+```
+
+Independent post-sample map:
+
+```text
+67/67 successful reads
+0 failed reads
+MODE1=0x20
+MODE2=0x04
+PRE_SCALE=0x79
+16/16 channels FULL_OFF
+```
+
+Operator observation:
+
+```text
+No visible movement.
+```
+
+Classification:
+
+- software command delivery and cleanup succeeded;
+- physical displacement was not observed;
+- no direction information was established;
+- this is compatible with channel 0 already resting near 1500 µs neutral;
+- it does not prove that the attached servo moved;
+- no offset escalation was attempted under this authorization.
+
+SKK turned external Servo HAT `V+` off after the sample. It must remain off until a separately confirmed bounded offset sample.
+
+## Next gate
+
+A possible next diagnostic is one channel-0 positive sample at 1600 µs for no more than 0.5 seconds, followed by immediate FULL_OFF and an independent map. That test requires fresh confirmation of restraint, watched component, cutoff access, and external rail state.

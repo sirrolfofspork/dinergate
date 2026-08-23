@@ -1,5 +1,6 @@
 """Tests for the supervised servo bench utility."""
 
+import json
 from pathlib import Path
 import sys
 
@@ -10,10 +11,14 @@ sys.path.insert(0, str(PACKAGE_ROOT))
 
 from dinergate_robot import servo_bench_test as bench_module  # noqa: E402
 from dinergate_robot.servo_bench_test import (  # noqa: E402
+    SINGLE_SAMPLE_MAX_DURATION_S,
+    SOFTWARE_PWM_DISCLAIMER,
     build_phases,
     main,
     parse_channels,
     run_servo_sequence,
+    run_single_sample,
+    validate_single_sample_request,
 )
 from dinergate_robot.servo_backend import ServoSafetyError, ServoWriteError  # noqa: E402
 
@@ -43,22 +48,40 @@ class FakeTransport:
 class FakeBackend:
     frequency_hz = 50
 
-    def __init__(self, *, fail_on=None):
+    def __init__(self, *, fail_on=None, fail_sleep=False, readback=(0, 0, 0, 0x10)):
         self.fail_on = fail_on
+        self.fail_sleep = fail_sleep
+        self.readback = readback
         self.pulses = []
         self.offs = []
         self.prepared = False
         self.deinitialized = False
+        self.prepare_calls = 0
 
     @property
     def effective_frequency_hz(self) -> float:
         return float(self.frequency_hz)
 
     def prepare_for_output(self):
+        self.prepare_calls += 1
         self.prepared = True
-        return None
+        return type(
+            "Prep",
+            (),
+            {
+                "effective_frequency_hz": 50.028816598360656,
+                "controls_written": False,
+                "already_ready": True,
+                "mode1": 0x20,
+                "mode2": 0x04,
+                "prescale": 0x79,
+                "requested_frequency_hz": 50,
+            },
+        )()
 
     def write_pulse_us(self, channel, pulse_us):
+        if self.fail_on == "write":
+            raise ServoWriteError("forced write failure")
         if self.fail_on == (channel, pulse_us):
             raise ServoWriteError("forced failure")
         self.pulses.append((channel, pulse_us))
@@ -66,9 +89,29 @@ class FakeBackend:
     def off_channel(self, channel):
         self.offs.append(channel)
 
+    def read_channel_registers(self, channel):
+        return self.readback
+
+    def is_channel_full_off(self, channel):
+        return self.readback == (0, 0, 0, 0x10)
+
     def deinit(self):
         self.deinitialized = True
         self.transport.close()
+
+
+def parse_report(capsys):
+    output = capsys.readouterr().out.strip()
+    return json.loads(output)
+
+
+def parse_single_json_stdout(capsys):
+    """Parse stdout as exactly one JSON object with no extra non-empty lines."""
+
+    output = capsys.readouterr().out
+    lines = [line for line in output.splitlines() if line.strip()]
+    assert len(lines) == 1, f"expected one stdout line, got {len(lines)}: {output!r}"
+    return json.loads(lines[0])
 
 
 def test_parse_channels_accepts_comma_list():
@@ -92,9 +135,161 @@ def test_build_phases_uses_expected_names_and_pulses():
     ]
 
 
+def test_validate_single_sample_request_rejects_multi_channel_and_bounds():
+    validate_single_sample_request(channels=(0,), pulse_us=1500, duration_s=0.25)
+
+    with pytest.raises(Exception, match="exactly one channel"):
+        validate_single_sample_request(channels=(0, 1), pulse_us=1500, duration_s=0.25)
+    with pytest.raises(Exception, match="1400..1600"):
+        validate_single_sample_request(channels=(0,), pulse_us=1399, duration_s=0.25)
+    with pytest.raises(Exception, match="1400..1600"):
+        validate_single_sample_request(channels=(0,), pulse_us=1601, duration_s=0.25)
+    with pytest.raises(Exception, match="must be positive"):
+        validate_single_sample_request(channels=(0,), pulse_us=1500, duration_s=0.0)
+    with pytest.raises(Exception, match="must not exceed"):
+        validate_single_sample_request(channels=(0,), pulse_us=1500, duration_s=0.51)
+
+
 def test_main_refuses_without_enable_motion(capsys):
     assert main(["--channels", "0"]) == 2
     assert "REFUSING_MOTION" in capsys.readouterr().out
+
+
+def test_single_sample_refuses_without_enable_motion_and_builds_no_backend(monkeypatch, capsys):
+    created = {"count": 0}
+
+    class CountingBackend(FakeBackend):
+        def __init__(self, *args, **kwargs):
+            created["count"] += 1
+            super().__init__()
+            self.transport = FakeTransport()
+
+    monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", CountingBackend)
+
+    assert main(["--channels", "0", "--pulse-us", "1500", "--duration-s", "0.25"]) == 2
+    report = parse_report(capsys)
+    assert report["outcome"] == "refused"
+    assert report["mode"] == "single_sample"
+    assert created["count"] == 0
+    assert SOFTWARE_PWM_DISCLAIMER in report["disclaimer"]
+
+
+@pytest.mark.parametrize(
+    "argv,message",
+    [
+        (["--enable-motion", "--channels", "0,1", "--pulse-us", "1500", "--duration-s", "0.25"], "exactly one channel"),
+        (["--enable-motion", "--channels", "0", "--pulse-us", "1300", "--duration-s", "0.25"], "1400..1600"),
+        (["--enable-motion", "--channels", "0", "--pulse-us", "1500", "--duration-s", "0"], "must be positive"),
+        (["--enable-motion", "--channels", "0", "--pulse-us", "1500", "--duration-s", "0.75"], "must not exceed"),
+        (["--enable-motion", "--channels", "0", "--pulse-us", "1500"], "requires both --pulse-us and --duration-s"),
+    ],
+)
+def test_single_sample_invalid_arguments_reject_before_backend(monkeypatch, capsys, argv, message):
+    created = {"count": 0}
+
+    class CountingBackend(FakeBackend):
+        def __init__(self, *args, **kwargs):
+            created["count"] += 1
+            super().__init__()
+            self.transport = FakeTransport()
+
+    monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", CountingBackend)
+
+    assert main(argv) == 2
+    report = parse_report(capsys)
+    assert report["outcome"] == "rejected"
+    assert message in report["validation_error"]["message"]
+    assert created["count"] == 0
+
+
+def test_run_single_sample_writes_one_pulse_and_verifies_cleanup():
+    backend = FakeBackend()
+    sleeps = []
+
+    report = run_single_sample(
+        backend,
+        channel=2,
+        pulse_us=1500,
+        duration_s=0.25,
+        requested_frequency_hz=50,
+        sleep=sleeps.append,
+        monotonic=lambda: 0.0,
+    )
+
+    assert backend.prepare_calls == 1
+    assert backend.pulses == [(2, 1500)]
+    assert backend.offs == [2]
+    assert sleeps == [0.25]
+    assert report["outcome"] == "completed"
+    assert report["command"]["succeeded"] is True
+    assert report["cleanup"]["readback_full_off"] is True
+    assert report["ticks"]["requested_tick_count"] == 307
+    assert report["ticks"]["effective_tick_count"] == 307
+    assert report["disclaimer"] == SOFTWARE_PWM_DISCLAIMER
+    assert "motion" not in json.dumps(report).lower() or "does not assert physical servo movement" in report["disclaimer"]
+
+
+def test_run_single_sample_bounded_sleep_uses_commanded_duration():
+    backend = FakeBackend()
+    sleeps = []
+
+    run_single_sample(
+        backend,
+        channel=0,
+        pulse_us=1500,
+        duration_s=SINGLE_SAMPLE_MAX_DURATION_S,
+        requested_frequency_hz=50,
+        sleep=sleeps.append,
+        monotonic=lambda: 0.0,
+    )
+
+    assert sleeps == [SINGLE_SAMPLE_MAX_DURATION_S]
+
+
+def test_run_single_sample_cleanup_on_write_failure():
+    backend = FakeBackend(fail_on="write")
+
+    report = run_single_sample(
+        backend,
+        channel=0,
+        pulse_us=1500,
+        duration_s=0.1,
+        requested_frequency_hz=50,
+        sleep=lambda _s: None,
+        monotonic=lambda: 0.0,
+    )
+
+    assert backend.pulses == []
+    assert backend.offs == [0]
+    assert report["command"]["succeeded"] is False
+    assert report["cleanup"]["attempted"] is True
+    assert report["outcome"] == "failed"
+
+
+def test_run_single_sample_cleanup_on_sleep_failure():
+    backend = FakeBackend()
+    monotonic_values = iter([0.0, 0.04])
+
+    def fail_sleep(_duration):
+        raise RuntimeError("sleep interrupted")
+
+    report = run_single_sample(
+        backend,
+        channel=0,
+        pulse_us=1500,
+        duration_s=0.1,
+        requested_frequency_hz=50,
+        sleep=fail_sleep,
+        monotonic=lambda: next(monotonic_values),
+    )
+
+    assert backend.pulses == [(0, 1500)]
+    assert backend.offs == [0]
+    assert report["command"]["succeeded"] is False
+    assert report["command"]["error"]["type"] == "RuntimeError"
+    assert report["elapsed_duration_s"] == pytest.approx(0.04)
+    assert report["cleanup"]["attempted"] is True
+    assert report["outcome"] == "failed"
 
 
 def test_run_servo_sequence_runs_each_channel_and_cleans_up():
@@ -140,6 +335,10 @@ def test_main_with_enable_motion_accepts_single_nonzero_channel(monkeypatch):
                     "effective_frequency_hz": 50.028816598360656,
                     "controls_written": False,
                     "already_ready": True,
+                    "mode1": 0x20,
+                    "mode2": 0x04,
+                    "prescale": 0x79,
+                    "requested_frequency_hz": 50,
                 },
             )()
 
@@ -155,6 +354,58 @@ def test_main_with_enable_motion_accepts_single_nonzero_channel(monkeypatch):
     assert created["channels"] == (4,)
     assert created["prepared"] is True
     assert created.get("deinitialized") is True
+
+
+def test_main_single_sample_success_emits_json_report(monkeypatch, capsys):
+    instances = []
+
+    class SingleSampleBackend(FakeBackend):
+        def __init__(self, calibrations, **kwargs):
+            super().__init__()
+            self.transport = FakeTransport()
+            instances.append(self)
+
+        def deinit(self):
+            self.deinitialized = True
+            self.transport.close()
+
+    monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", SingleSampleBackend)
+
+    assert main(["--enable-motion", "--channels", "0", "--pulse-us", "1500", "--duration-s", "0.25"]) == 0
+    report = parse_single_json_stdout(capsys)
+    assert report["mode"] == "single_sample"
+    assert report["outcome"] == "completed"
+    assert report["authorized_scope"] == {
+        "channel": 0,
+        "pulse_us": 1500,
+        "commanded_duration_s": 0.25,
+        "maximum_duration_s": 0.5,
+    }
+    assert len(instances) == 1
+    assert instances[0].pulses == [(0, 1500)]
+    assert instances[0].offs == [0]
+    assert instances[0].deinitialized is True
+    assert "deinit_error" not in report
+
+
+def test_main_single_sample_emits_one_json_object_on_deinit_failure(monkeypatch, capsys):
+    class DeinitFailingBackend(FakeBackend):
+        def __init__(self, calibrations, **kwargs):
+            super().__init__()
+            self.transport = FakeTransport()
+
+        def deinit(self):
+            raise OSError(121, "Remote I/O error")
+
+    monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", DeinitFailingBackend)
+
+    assert main(["--enable-motion", "--channels", "0", "--pulse-us", "1500", "--duration-s", "0.25"]) == 1
+    report = parse_single_json_stdout(capsys)
+    assert report["mode"] == "single_sample"
+    assert report["outcome"] == "failed"
+    assert report["command"]["succeeded"] is True
+    assert report["deinit_error"] == {"type": "OSError", "message": "[Errno 121] Remote I/O error"}
+    assert report["cleanup"]["readback_full_off"] is True
 
 
 def test_main_deinitializes_when_prepare_fails(monkeypatch):
@@ -196,6 +447,10 @@ def test_main_success_deinitializes_backend(monkeypatch, capsys):
                     "effective_frequency_hz": 50.0,
                     "controls_written": False,
                     "already_ready": True,
+                    "mode1": 0x20,
+                    "mode2": 0x04,
+                    "prescale": 0x79,
+                    "requested_frequency_hz": 50,
                 },
             )()
 

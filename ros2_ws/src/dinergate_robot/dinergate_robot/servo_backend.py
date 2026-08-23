@@ -536,6 +536,19 @@ class Smbus2Pca9685ServoBackend:
 
         return int(self.transport.read_register(self.address, PCA9685_PRE_SCALE))
 
+    def read_channel_registers(self, channel: int) -> tuple[int, int, int, int]:
+        """Read one PCA9685 LED channel register block without commanding PWM."""
+
+        base = self._channel_base(channel)
+        return tuple(
+            self._read_register(base + offset, f"LED{channel}[{offset}]") for offset in range(4)
+        )
+
+    def is_channel_full_off(self, channel: int) -> bool:
+        """Return True when the channel register block matches FULL_OFF."""
+
+        return self.read_channel_registers(channel) == (0, 0, 0, PCA9685_FULL_OFF_BIT)
+
     def deinit(self) -> None:
         try:
             self.all_off()
