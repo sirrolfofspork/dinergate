@@ -222,16 +222,17 @@ Full userspace data: [`post/sense-hat-high-level.json`](post/sense-hat-high-leve
 
 Firmware-supported EEPROM suppression and explicit manual Sense HAT v2 overlay loading did not resolve the stacked failure. The follow-up with all servos and Servo HAT `V+` disconnected reproduced the exact same final set of 25 failed PCA9685 registers. This substantially weakens both legacy HAT auto-detection and the connected actuator subsystem as primary causes.
 
-The runtime bus still reports `lost arbitration`, `SDA stuck at low`, and deterministic `errno 121` failures with both HATs stacked. The remaining leading fault domain is electrical/physical interaction on the shared runtime I2C stack: pull-up loading, effective resistance, signal integrity, GPIO/HAT contact geometry, or board interaction.
+The runtime bus still reports `lost arbitration`, `SDA stuck at low`, and deterministic `errno 121` failures with both HATs stacked. Unpowered resistance measurements found matched 2.0 kΩ pull-ups from both SDA and SCL to 3.3 V ([evidence](electrical-measurements.md)); this rules out a gross static short or major line mismatch but does not eliminate dynamic signal-integrity, contact, or device-held-low behavior. The remaining leading fault domain is electrical/physical interaction on the shared runtime I2C stack.
 
 ## Recommended next action
 
 Keep all servo output blocked. Proceed to electrical isolation work:
 
-1. Measure effective SDA/SCL pull-up resistance with power removed.
-2. Characterize SDA/SCL voltage and waveform behavior under power, preferably with an oscilloscope or logic analyzer.
-3. Test a documented lower `i2c_arm_baudrate` under another cold boot.
-4. If still corrupt, use an interposer/extender or move one subsystem to an alternate I2C bus.
-5. Do not restore 50 Hz or perform motion until both the complete PCA9685 map and physically plausible IMU/environmental data are clean.
+1. Completed: unpowered SDA/SCL pull-up resistance measured at 2.0 kΩ on both lines.
+2. Measure powered idle SDA and SCL voltage relative to ground with servos and Servo HAT `V+` still disconnected.
+3. Characterize SDA/SCL transaction-time waveforms, preferably with an oscilloscope or logic analyzer.
+4. Test a documented lower `i2c_arm_baudrate` under another cold boot.
+5. If still corrupt, use an interposer/extender or move one subsystem to an alternate I2C bus.
+6. Do not restore 50 Hz or perform motion until both the complete PCA9685 map and physically plausible IMU/environmental data are clean.
 
 The EEPROM suppression configuration remains a diagnostic configuration under test, not yet a declared permanent provisioning change.
