@@ -26,10 +26,16 @@ from typing import Callable, Optional, Protocol, Sequence
 
 PCA9685_FULL_SCALE = 0xFFFF
 PCA9685_TICKS = 4096
+PCA9685_MODE1 = 0x00
+PCA9685_MODE2 = 0x01
 PCA9685_LED0_ON_L = 0x06
 PCA9685_PRE_SCALE = 0xFE
 PCA9685_DEFAULT_OSCILLATOR_HZ = 25_000_000
 PCA9685_FULL_OFF_BIT = 0x10
+PCA9685_CANONICAL_MODE1 = 0x20
+PCA9685_CANONICAL_MODE2 = 0x04
+PCA9685_CHANNEL_COUNT = 16
+PCA9685_PREPARE_STABILIZATION_S = 0.005
 
 
 class ServoSafetyError(RuntimeError):
@@ -42,6 +48,49 @@ class ServoConfigurationError(ValueError):
 
 class ServoWriteError(IOError):
     """Raised when a PCA9685 register write fails after configured retries."""
+
+
+@dataclass(frozen=True)
+class PreparationState:
+    """Verified PCA9685 control state after ``prepare_for_output``."""
+
+    mode1: int
+    mode2: int
+    prescale: int
+    requested_frequency_hz: int
+    effective_frequency_hz: float
+    controls_written: bool
+    already_ready: bool
+
+
+def target_prescale_for_frequency(frequency_hz: int) -> int:
+    """Return the 8-bit PCA9685 prescale for the requested PWM frequency."""
+
+    if frequency_hz <= 0:
+        raise ServoConfigurationError("PWM frequency must be positive")
+    prescale = round(PCA9685_DEFAULT_OSCILLATOR_HZ / (PCA9685_TICKS * frequency_hz)) - 1
+    if prescale < 0 or prescale > 0xFF:
+        raise ServoConfigurationError(
+            f"PWM frequency {frequency_hz} Hz yields prescale {prescale}, outside 8-bit range"
+        )
+    return int(prescale)
+
+
+def effective_frequency_from_prescale(prescale: int) -> float:
+    """Derive the realized PWM frequency from a verified prescale register."""
+
+    return PCA9685_DEFAULT_OSCILLATOR_HZ / (PCA9685_TICKS * (int(prescale) + 1))
+
+
+def is_channel_register_set_safe(registers: Sequence[int]) -> bool:
+    """Return True when a four-byte LED channel block is fully disabled."""
+
+    on_l, on_h, off_l, off_h = (int(value) & 0xFF for value in registers)
+    if (on_l, on_h, off_l, off_h) == (0, 0, 0, 0):
+        return True
+    if (on_l, on_h, off_l, off_h) == (0, 0, 0, PCA9685_FULL_OFF_BIT):
+        return True
+    return False
 
 
 class Pca9685Transport(Protocol):
@@ -144,6 +193,10 @@ class ServoBackendConfig:
 class ServoBackend(Protocol):
     """Common interface for mock and hardware servo backends."""
 
+    def prepare_for_output(self) -> PreparationState:
+        """Verify or program PCA9685 controls before motion writes."""
+        ...
+
     def write_angles(self, angles_rad: Sequence[float]) -> None:
         """Write a full joint target set."""
         ...
@@ -160,8 +213,9 @@ class ServoBackend(Protocol):
 class MockServoBackend:
     """Inert backend for desktop and default robot configuration."""
 
-    def __init__(self, calibrations: Sequence[ServoCalibration]):
+    def __init__(self, calibrations: Sequence[ServoCalibration], *, frequency_hz: int = 50):
         self.calibrations = tuple(calibrations)
+        self.frequency_hz = int(frequency_hz)
         self.last_angles_rad: Optional[tuple[float, ...]] = None
         self.last_pulses_us: Optional[tuple[int, ...]] = None
         self.off_calls = 0
@@ -175,6 +229,21 @@ class MockServoBackend:
 
     def all_off(self) -> None:
         self.off_calls += 1
+
+    def prepare_for_output(self) -> PreparationState:
+        """No-op for the inert mock backend."""
+
+        prescale = target_prescale_for_frequency(self.frequency_hz)
+        effective_frequency_hz = effective_frequency_from_prescale(prescale)
+        return PreparationState(
+            mode1=0,
+            mode2=0,
+            prescale=prescale,
+            requested_frequency_hz=self.frequency_hz,
+            effective_frequency_hz=effective_frequency_hz,
+            controls_written=False,
+            already_ready=True,
+        )
 
     def deinit(self) -> None:
         return None
@@ -231,10 +300,10 @@ def pulse_us_to_tick_count(pulse_us: int, frequency_hz: float) -> int:
 class Smbus2Pca9685ServoBackend:
     """Hardware backend for PCA9685 output after explicit safety gates.
 
-    The constructor opens the I2C transport but does not write any PCA9685
-    registers. Runtime writes are limited to the LEDn channel registers for the
-    configured channels. This mirrors the bench-proven pattern that moved
-    Dinergate channel 0 without using ServoKit/Blinka/PureIO.
+    The constructor opens the I2C transport but does not access PCA9685
+    registers. Explicit preparation owns the bounded MODE1/MODE2/PRE_SCALE
+    sequence; motion writes remain limited to configured LEDn channels. This
+    mirrors the bench-proven smbus2 path without ServoKit/Blinka/PureIO.
     """
 
     def __init__(
@@ -266,6 +335,22 @@ class Smbus2Pca9685ServoBackend:
         self.transport = transport_factory(int(i2c_bus))
         self.write_log: list[tuple[int, list[int]]] = []
         self.last_pulses_us: Optional[tuple[int, ...]] = None
+        self._prepared = False
+        self._effective_frequency_hz: Optional[float] = None
+
+    @property
+    def effective_frequency_hz(self) -> float:
+        if self._effective_frequency_hz is None:
+            raise ServoSafetyError("PCA9685 output not prepared; call prepare_for_output() first")
+        return self._effective_frequency_hz
+
+    @property
+    def is_prepared(self) -> bool:
+        return self._prepared
+
+    def _invalidate_preparation(self) -> None:
+        self._prepared = False
+        self._effective_frequency_hz = None
 
     def _channel_base(self, channel: int) -> int:
         if channel < 0 or channel > 15:
@@ -288,13 +373,132 @@ class Smbus2Pca9685ServoBackend:
             f"PCA9685 write failed for {label} after {self.write_retries} attempt(s)"
         ) from last_error
 
+    def _read_register(self, register: int, label: str) -> int:
+        try:
+            return int(self.transport.read_register(self.address, register)) & 0xFF
+        except OSError as exc:
+            raise ServoWriteError(f"PCA9685 read failed for {label}") from exc
+
+    def _read_controls(self) -> tuple[int, int, int]:
+        return (
+            self._read_register(PCA9685_MODE1, "MODE1"),
+            self._read_register(PCA9685_MODE2, "MODE2"),
+            self._read_register(PCA9685_PRE_SCALE, "PRE_SCALE"),
+        )
+
+    def _read_all_channel_registers(self) -> tuple[tuple[int, int, int, int], ...]:
+        channels: list[tuple[int, int, int, int]] = []
+        for channel in range(PCA9685_CHANNEL_COUNT):
+            base = self._channel_base(channel)
+            channels.append(
+                tuple(self._read_register(base + offset, f"LED{channel}") for offset in range(4))
+            )
+        return tuple(channels)
+
+    def _assert_all_channels_safe(self, channels: Sequence[tuple[int, int, int, int]]) -> None:
+        for channel, registers in enumerate(channels):
+            if not is_channel_register_set_safe(registers):
+                raise ServoSafetyError(
+                    f"PCA9685 channel {channel} is not safely disabled before preparation: "
+                    f"{list(registers)!r}"
+                )
+
+    def _best_effort_configured_channels_off(self) -> None:
+        for calibration in self.calibrations:
+            try:
+                self.off_channel(calibration.channel)
+            except Exception:
+                continue
+
+    def _canonical_controls_match(self, mode1: int, mode2: int, prescale: int, target_prescale: int) -> bool:
+        return (
+            mode1 == PCA9685_CANONICAL_MODE1
+            and mode2 == PCA9685_CANONICAL_MODE2
+            and prescale == target_prescale
+        )
+
+    def _program_canonical_controls(self, target_prescale: int) -> None:
+        self._write_with_retry([PCA9685_MODE1, 0x10], "MODE1 sleep for prescale")
+        self._sleep(PCA9685_PREPARE_STABILIZATION_S)
+        self._write_with_retry([PCA9685_PRE_SCALE, target_prescale], f"PRE_SCALE {target_prescale}")
+        self._write_with_retry([PCA9685_MODE2, PCA9685_CANONICAL_MODE2], "MODE2 totem pole")
+        self._write_with_retry([PCA9685_MODE1, PCA9685_CANONICAL_MODE1], "MODE1 wake auto-increment")
+        self._sleep(PCA9685_PREPARE_STABILIZATION_S)
+
+    def prepare_for_output(self) -> PreparationState:
+        """Read PCA9685 state, verify safe channels, and program the requested frequency."""
+
+        self._invalidate_preparation()
+        target_prescale = target_prescale_for_frequency(self.frequency_hz)
+        controls_written = False
+        channel_snapshot: Optional[tuple[tuple[int, int, int, int], ...]] = None
+
+        try:
+            mode1, mode2, prescale = self._read_controls()
+            channel_snapshot = self._read_all_channel_registers()
+            self._assert_all_channels_safe(channel_snapshot)
+
+            already_ready = self._canonical_controls_match(mode1, mode2, prescale, target_prescale)
+            if not already_ready:
+                controls_written = True
+                self._program_canonical_controls(target_prescale)
+                mode1, mode2, prescale = self._read_controls()
+                if not self._canonical_controls_match(mode1, mode2, prescale, target_prescale):
+                    raise ServoSafetyError(
+                        "PCA9685 control verification failed after frequency preparation: "
+                        f"MODE1=0x{mode1:02x} MODE2=0x{mode2:02x} PRE_SCALE=0x{prescale:02x}"
+                    )
+                channels_after = self._read_all_channel_registers()
+                if channels_after != channel_snapshot:
+                    raise ServoSafetyError(
+                        "PCA9685 channel registers changed during frequency preparation"
+                    )
+
+            effective_frequency_hz = effective_frequency_from_prescale(prescale)
+            self._prepared = True
+            self._effective_frequency_hz = effective_frequency_hz
+            return PreparationState(
+                mode1=mode1,
+                mode2=mode2,
+                prescale=prescale,
+                requested_frequency_hz=self.frequency_hz,
+                effective_frequency_hz=effective_frequency_hz,
+                controls_written=controls_written,
+                already_ready=already_ready,
+            )
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except (ServoSafetyError, ServoWriteError):
+            self._invalidate_preparation()
+            if controls_written:
+                self._best_effort_configured_channels_off()
+            raise
+        except OSError as exc:
+            self._invalidate_preparation()
+            if controls_written:
+                self._best_effort_configured_channels_off()
+            raise ServoWriteError("PCA9685 preparation failed during transport I/O") from exc
+        except Exception:
+            self._invalidate_preparation()
+            if controls_written:
+                self._best_effort_configured_channels_off()
+            raise
+
     def write_pulse_us(self, channel: int, pulse_us: int) -> None:
         """Write a pulse width to one PCA9685 channel."""
 
-        tick_count = pulse_us_to_tick_count(int(pulse_us), self.frequency_hz)
+        if not self._prepared or self._effective_frequency_hz is None:
+            raise ServoSafetyError(
+                "PCA9685 output not prepared; call prepare_for_output() before motion writes"
+            )
+        tick_count = pulse_us_to_tick_count(int(pulse_us), self._effective_frequency_hz)
         base = self._channel_base(int(channel))
         payload = [base, 0, 0, tick_count & 0xFF, (tick_count >> 8) & 0x0F]
-        self._write_with_retry(payload, f"channel {channel} pulse {pulse_us}us")
+        try:
+            self._write_with_retry(payload, f"channel {channel} pulse {pulse_us}us")
+        except ServoWriteError:
+            self._invalidate_preparation()
+            raise
 
     def off_channel(self, channel: int) -> None:
         """Disable PWM output for one PCA9685 channel."""
@@ -307,8 +511,13 @@ class Smbus2Pca9685ServoBackend:
         if len(angles_rad) != len(self.calibrations):
             raise ServoConfigurationError("target count does not match calibration count")
         pulses = tuple(cal.pulse_for_angle(float(angle)) for cal, angle in zip(self.calibrations, angles_rad))
-        for calibration, pulse_us in zip(self.calibrations, pulses):
-            self.write_pulse_us(calibration.channel, pulse_us)
+        try:
+            for calibration, pulse_us in zip(self.calibrations, pulses):
+                self.write_pulse_us(calibration.channel, pulse_us)
+        except ServoWriteError:
+            self._invalidate_preparation()
+            self._best_effort_configured_channels_off()
+            raise
         self.last_pulses_us = pulses
 
     def all_off(self) -> None:
@@ -347,7 +556,7 @@ def build_servo_backend(
 
     calibrations = config.calibrations()
     if config.use_mock_hardware:
-        return MockServoBackend(calibrations)
+        return MockServoBackend(calibrations, frequency_hz=config.pwm_frequency_hz)
     if not config.enable_servo_output:
         raise ServoSafetyError(
             "Real PCA9685 output requires enable_servo_output=true in addition to "

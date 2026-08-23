@@ -8,7 +8,13 @@ from sensor_msgs.msg import JointState
 from std_msgs.msg import String
 
 from . import LEG_NAMES
-from .servo_backend import ServoBackendConfig, ServoSafetyError, build_servo_backend
+from .servo_backend import (
+    PreparationState,
+    ServoBackendConfig,
+    ServoSafetyError,
+    ServoWriteError,
+    build_servo_backend,
+)
 
 
 class ServoController(Node):
@@ -40,6 +46,25 @@ class ServoController(Node):
             self.get_parameter("enable_servo_output").value
         )
 
+    def _log_preparation_state(self, preparation: PreparationState) -> None:
+        self.get_logger().info(
+            "PCA9685 prepared "
+            f"requested_frequency_hz={preparation.requested_frequency_hz} "
+            f"prescale=0x{preparation.prescale:02x} "
+            f"effective_frequency_hz={preparation.effective_frequency_hz:.6f} "
+            f"controls_written={preparation.controls_written} "
+            f"already_ready={preparation.already_ready}"
+        )
+
+    def _deinit_backend_after_preparation_failure(self, backend) -> None:
+        try:
+            backend.deinit()
+        except Exception as cleanup_exc:
+            self.get_logger().error(
+                "Backend cleanup after preparation failure also failed: "
+                f"{type(cleanup_exc).__name__}: {cleanup_exc}"
+            )
+
     def _build_backend(self):
         config = ServoBackendConfig(
             use_mock_hardware=bool(self.get_parameter("use_mock_hardware").value),
@@ -56,13 +81,33 @@ class ServoController(Node):
             retry_delay_s=float(self.get_parameter("retry_delay_s").value),
         )
         try:
-            return build_servo_backend(config)
+            backend = build_servo_backend(config)
         except ServoSafetyError:
             self.get_logger().fatal(
                 "Refusing real servo output: set use_mock_hardware=true or explicitly set "
                 "enable_servo_output=true after completing the bench safety checklist"
             )
             raise
+        if self.hardware_output_enabled:
+            try:
+                preparation = backend.prepare_for_output()
+            except ServoSafetyError as exc:
+                self.get_logger().error(f"PCA9685 preparation refused: {exc}")
+                self._deinit_backend_after_preparation_failure(backend)
+                raise
+            except ServoWriteError as exc:
+                self.get_logger().error(f"PCA9685 preparation I/O failed: {exc}")
+                self._deinit_backend_after_preparation_failure(backend)
+                raise
+            except Exception as exc:
+                self.get_logger().error(
+                    "PCA9685 preparation failed unexpectedly: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+                self._deinit_backend_after_preparation_failure(backend)
+                raise
+            self._log_preparation_state(preparation)
+        return backend
 
     def publish_state(self, value):
         message = String()

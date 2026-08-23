@@ -1,0 +1,56 @@
+{
+  "authorized_scope": {
+    "channel": 0,
+    "maximum_duration_s": 0.5,
+    "pulse_us": 1500
+  },
+  "channel0_after_cleanup": [
+    "0x00",
+    "0x00",
+    "0x00",
+    "0x10"
+  ],
+  "cleanup_attempted": true,
+  "cleanup_verified": true,
+  "commanded_duration_s": 0.5007452149999381,
+  "controls_after": [
+    "0x20",
+    "0x04",
+    "0x79"
+  ],
+  "controls_verified": true,
+  "finished_utc": "2026-08-23T19:12:42.984877+00:00",
+  "motion_started": true,
+  "motion_started_utc": "2026-08-23T19:12:42.480803+00:00",
+  "preparation": {
+    "already_ready": true,
+    "controls_written": false,
+    "effective_frequency_hz": 50.028816598360656,
+    "mode1": "0x20",
+    "mode2": "0x04",
+    "prescale": "0x79"
+  },
+  "started_utc": "2026-08-23T19:12:42.448036+00:00",
+  "write_log": [
+    {
+      "attempt": 1,
+      "payload": [
+        "0x06",
+        "0x00",
+        "0x00",
+        "0x33",
+        "0x01"
+      ]
+    },
+    {
+      "attempt": 1,
+      "payload": [
+        "0x06",
+        "0x00",
+        "0x00",
+        "0x00",
+        "0x10"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+/sys/bus/i2c/devices/11-000c driver=dw9807 name=dw9817-vcm modalias=of:Ndw9817T(null)Cdongwoon,dw9817-vcm
+/sys/bus/i2c/devices/11-001a driver=imx708 name=imx708 modalias=of:Nimx708T(null)Csony,imx708
+/sys/bus/i2c/devices/i2c-1 name=Synopsys DesignWare I2C adapter
+/sys/bus/i2c/devices/i2c-11 name=Synopsys DesignWare I2C adapter
+/sys/bus/i2c/devices/i2c-13 name=107d508200.i2c
+/sys/bus/i2c/devices/i2c-14 name=107d508280.i2c

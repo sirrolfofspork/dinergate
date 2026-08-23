@@ -1,0 +1,53 @@
+{
+  "channel_writes": 0,
+  "first": {
+    "already_ready": false,
+    "controls_written": true,
+    "effective_frequency_hz": 50.028816598360656,
+    "mode1": "0x20",
+    "mode2": "0x04",
+    "prescale": "0x79",
+    "requested_frequency_hz": 50
+  },
+  "motion_methods_called": 0,
+  "second": {
+    "already_ready": true,
+    "controls_written": false,
+    "effective_frequency_hz": 50.028816598360656,
+    "mode1": "0x20",
+    "mode2": "0x04",
+    "prescale": "0x79",
+    "requested_frequency_hz": 50
+  },
+  "started_utc": "2026-08-23T19:05:31.243695+00:00",
+  "write_log": [
+    {
+      "attempt": 1,
+      "payload": [
+        "0x00",
+        "0x10"
+      ]
+    },
+    {
+      "attempt": 1,
+      "payload": [
+        "0xfe",
+        "0x79"
+      ]
+    },
+    {
+      "attempt": 1,
+      "payload": [
+        "0x01",
+        "0x04"
+      ]
+    },
+    {
+      "attempt": 1,
+      "payload": [
+        "0x00",
+        "0x20"
+      ]
+    }
+  ]
+}

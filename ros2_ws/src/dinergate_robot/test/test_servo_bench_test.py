@@ -15,7 +15,7 @@ from dinergate_robot.servo_bench_test import (  # noqa: E402
     parse_channels,
     run_servo_sequence,
 )
-from dinergate_robot.servo_backend import ServoWriteError  # noqa: E402
+from dinergate_robot.servo_backend import ServoSafetyError, ServoWriteError  # noqa: E402
 
 
 class FakeCue:
@@ -33,8 +33,11 @@ class FakeCue:
 
 
 class FakeTransport:
+    def __init__(self):
+        self.closed = False
+
     def close(self):
-        pass
+        self.closed = True
 
 
 class FakeBackend:
@@ -44,6 +47,16 @@ class FakeBackend:
         self.fail_on = fail_on
         self.pulses = []
         self.offs = []
+        self.prepared = False
+        self.deinitialized = False
+
+    @property
+    def effective_frequency_hz(self) -> float:
+        return float(self.frequency_hz)
+
+    def prepare_for_output(self):
+        self.prepared = True
+        return None
 
     def write_pulse_us(self, channel, pulse_us):
         if self.fail_on == (channel, pulse_us):
@@ -52,6 +65,10 @@ class FakeBackend:
 
     def off_channel(self, channel):
         self.offs.append(channel)
+
+    def deinit(self):
+        self.deinitialized = True
+        self.transport.close()
 
 
 def test_parse_channels_accepts_comma_list():
@@ -109,14 +126,93 @@ def test_main_with_enable_motion_accepts_single_nonzero_channel(monkeypatch):
             super().__init__()
             self.calibrations = calibrations
             self.transport = FakeTransport()
+            self.kwargs = kwargs
             created["channels"] = tuple(cal.channel for cal in calibrations)
             created["kwargs"] = kwargs
+            created["prepared"] = False
+
+        def prepare_for_output(self):
+            created["prepared"] = True
+            return type(
+                "Prep",
+                (),
+                {
+                    "effective_frequency_hz": 50.028816598360656,
+                    "controls_written": False,
+                    "already_ready": True,
+                },
+            )()
+
+        def deinit(self):
+            self.deinitialized = True
+            self.transport.close()
+            created["deinitialized"] = True
 
     monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", MainFakeBackend)
     monkeypatch.setattr(bench_module, "SenseHatCue", lambda enabled=True: FakeCue())
 
     assert main(["--enable-motion", "--channels", "4", "--neutral-hold-s", "0", "--offset-hold-s", "0"]) == 0
     assert created["channels"] == (4,)
+    assert created["prepared"] is True
+    assert created.get("deinitialized") is True
+
+
+def test_main_deinitializes_when_prepare_fails(monkeypatch):
+    created = {}
+
+    class FailingPrepareBackend(FakeBackend):
+        def __init__(self, calibrations, **kwargs):
+            super().__init__()
+            self.transport = FakeTransport()
+
+        def prepare_for_output(self):
+            raise ServoSafetyError("unsafe channel state")
+
+        def deinit(self):
+            self.deinitialized = True
+            self.transport.close()
+            created["deinitialized"] = True
+
+    monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", FailingPrepareBackend)
+
+    assert main(["--enable-motion", "--channels", "0"]) == 2
+    assert created["deinitialized"] is True
+
+
+def test_main_success_deinitializes_backend(monkeypatch, capsys):
+    instances = []
+
+    class SuccessBackend(FakeBackend):
+        def __init__(self, calibrations, **kwargs):
+            super().__init__()
+            self.transport = FakeTransport()
+            instances.append(self)
+
+        def prepare_for_output(self):
+            return type(
+                "Prep",
+                (),
+                {
+                    "effective_frequency_hz": 50.0,
+                    "controls_written": False,
+                    "already_ready": True,
+                },
+            )()
+
+        def deinit(self):
+            self.deinitialized = True
+            self.transport.close()
+
+    monkeypatch.setattr(bench_module, "Smbus2Pca9685ServoBackend", SuccessBackend)
+    monkeypatch.setattr(bench_module, "SenseHatCue", lambda enabled=True: FakeCue())
+
+    assert main(["--enable-motion", "--channels", "0", "--neutral-hold-s", "0", "--offset-hold-s", "0"]) == 0
+    assert len(instances) == 1
+    assert instances[0].deinitialized is True
+    assert instances[0].transport.closed is True
+    output = capsys.readouterr().out
+    assert "DG_SERVO_BENCH_TEST_DONE" in output
+    assert "BACKEND_DEINIT_FAIL" not in output
 
 
 def test_run_servo_sequence_aborts_on_failed_channel_but_attempts_cleanup():

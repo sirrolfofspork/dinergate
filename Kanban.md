@@ -1145,6 +1145,58 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - No sweep, gait, multi-channel command, or repeat motion was issued.
 - Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
 
+### DG-019 — Fail-closed PCA9685 frequency preparation
+
+**Status:** Done
+
+**Purpose:** Prevent servo pulse calculations from assuming 50 Hz when the PCA9685 has cold-reset to another prescale.
+
+**Scope:**
+
+- Keep backend construction non-writing.
+- Add an explicit preparation lifecycle that reads PCA control/channel state, safely programs and verifies the requested frequency, and records effective frequency.
+- Refuse `write_pulse_us` and `write_angles` until preparation succeeds.
+- Keep cleanup (`off_channel`, `all_off`, `deinit`) available while unprepared.
+- Update the ROS controller and supervised bench utility to prepare explicitly.
+- Add fake-transport regression coverage for reset state, already-ready state, unsafe active channels, write/readback failures, idempotence, and effective-frequency pulse conversion.
+
+**Non-goals:**
+
+- No ServoKit/Blinka/PureIO migration.
+- No gait, sweep, multi-channel motion, or autonomous movement.
+- No hardware writes until local tests pass; hardware validation begins rail-off and requires a fresh gate before motion.
+
+**Acceptance checks:**
+
+- [x] Constructor remains zero-write.
+- [x] Motion before preparation fails with zero channel writes.
+- [x] Cold-reset controls are changed only by the proven MODE1/PRE_SCALE/MODE2/MODE1 sequence.
+- [x] Already-correct controls require no control writes.
+- [x] Preparation refuses active PWM state and verification mismatch.
+- [x] Effective frequency derives from verified prescale and drives pulse conversion.
+- [x] Robot and simulation test suites pass (`63` and `3`).
+- [x] Rail-off cold-reset hardware validation passes with clean `67/67` before/after maps and byte-identical channel state.
+- [x] Two separately approved bounded channel-0 canaries cleaned up FULL_OFF; repeat had no visible displacement and was not escalated.
+
+**Evidence:** `diagnostics/frequency-preparation/20260823T190346Z/README.md`.
+
+**Result:** Cold-reset `0x11/0x04/0x1e` was transformed by the new backend to verified `0x20/0x04/0x79` using exactly four control writes, zero channel writes, and an idempotent second preparation. Final map remained `67/67` clean; external servo rail was turned off afterward.
+
+### DG-020 — ROS hardware timeout and runtime disarm
+
+**Status:** Planned / hardware tracking blocked
+
+**Purpose:** Close pre-existing runtime safety gaps before normal ROS hardware tracking.
+
+**Scope:**
+
+- Make watchdog timeout perform latched, bounded `all_off()` rather than publishing state only.
+- Handle callback-time `ServoSafetyError`/`ServoWriteError` with deterministic disarm and observable fault state.
+- Verify that successful target batches do not trigger redundant off writes and that timeout cleanup is not repeated every timer tick.
+- Add fake-backend controller tests before any ROS hardware launch.
+
+**Non-goals:** No gait, autonomous movement, or integrated walking test.
+
 ## Review
 
 _None._

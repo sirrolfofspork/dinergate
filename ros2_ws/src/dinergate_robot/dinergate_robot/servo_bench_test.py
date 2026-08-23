@@ -106,6 +106,13 @@ class SenseHatCue:
 class BenchServoBackend(Protocol):
     frequency_hz: int
 
+    @property
+    def effective_frequency_hz(self) -> float:
+        ...
+
+    def prepare_for_output(self):
+        ...
+
     def write_pulse_us(self, channel: int, pulse_us: int) -> None:
         ...
 
@@ -145,7 +152,7 @@ def run_servo_sequence(
             try:
                 for phase in phases:
                     cue.fill(phase.color, f"channel_{channel}_{phase.name}_{phase.pulse_us}us")
-                    tick_count = pulse_us_to_tick_count(phase.pulse_us, backend.frequency_hz)
+                    tick_count = pulse_us_to_tick_count(phase.pulse_us, backend.effective_frequency_hz)
                     print(
                         f"CHANNEL_{channel}_{phase.name.upper()}_PULSE_ON "
                         f"pulse_us={phase.pulse_us} tick_count={tick_count} duration_s={phase.duration_s}"
@@ -206,14 +213,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("DG_SERVO_BENCH_TEST_START")
     print(f"channels={','.join(str(channel) for channel in args.channels)}")
     print("TRANSPORT=smbus2_I2C_RDWR")
-    print("NO_MODE_REGISTER_WRITES")
-    print(f"frequency_hz={args.frequency_hz}")
+    print(f"requested_frequency_hz={args.frequency_hz}")
     for phase in phases:
         print(
             f"phase={phase.name} pulse_us={phase.pulse_us} "
-            f"tick_count={pulse_us_to_tick_count(phase.pulse_us, args.frequency_hz)} duration_s={phase.duration_s}"
+            f"requested_tick_count={pulse_us_to_tick_count(phase.pulse_us, args.frequency_hz)} "
+            f"duration_s={phase.duration_s}"
         )
 
+    backend = None
+    completed = 0
+    exit_code = 1
     try:
         channel_count = len(args.channels)
         config = ServoBackendConfig(
@@ -238,18 +248,35 @@ def main(argv: Sequence[str] | None = None) -> int:
             write_retries=config.write_retries,
             retry_delay_s=config.retry_delay_s,
         )
+        preparation = backend.prepare_for_output()
+        print(
+            "PCA9685_PREPARED "
+            f"effective_frequency_hz={preparation.effective_frequency_hz:.6f} "
+            f"controls_written={preparation.controls_written} "
+            f"already_ready={preparation.already_ready}"
+        )
+        for phase in phases:
+            print(
+                f"phase={phase.name} effective_tick_count="
+                f"{pulse_us_to_tick_count(phase.pulse_us, preparation.effective_frequency_hz)}"
+            )
         cue = SenseHatCue(enabled=not args.no_led)
         completed = run_servo_sequence(backend, channels=args.channels, phases=phases, cue=cue)
-        backend.transport.close()
+        print(f"DG_SERVO_BENCH_TEST_DONE completed_channels={completed}/{len(args.channels)}")
+        exit_code = 0 if completed == len(args.channels) else 1
     except (ServoSafetyError, ServoConfigurationError) as exc:
         print(f"CONFIGURATION_ABORT {type(exc).__name__}: {exc}")
-        return 2
+        exit_code = 2
     except Exception as exc:
         print(f"DG_SERVO_BENCH_TEST_ABORT {type(exc).__name__}: {exc}")
-        return 1
-
-    print(f"DG_SERVO_BENCH_TEST_DONE completed_channels={completed}/{len(args.channels)}")
-    return 0 if completed == len(args.channels) else 1
+        exit_code = 1
+    finally:
+        if backend is not None:
+            try:
+                backend.deinit()
+            except Exception as cleanup_exc:
+                print(f"BACKEND_DEINIT_FAIL {type(cleanup_exc).__name__}: {cleanup_exc}")
+    return exit_code
 
 
 if __name__ == "__main__":  # pragma: no cover
