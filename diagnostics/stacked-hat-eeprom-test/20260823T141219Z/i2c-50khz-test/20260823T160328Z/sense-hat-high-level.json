@@ -1,0 +1,491 @@
+{
+  "construction": {
+    "error": null,
+    "success": true
+  },
+  "kernel": "7.0.0-1017-raspi",
+  "safety": {
+    "pca9685_access": false,
+    "sense_hat_led_writes": false,
+    "servo_v_plus_required": false,
+    "servo_writes": false
+  },
+  "samples": [
+    {
+      "readings": [
+        {
+          "error": null,
+          "label": "accelerometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:49.004241Z",
+          "units": "g",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "vector_norm_g": 0.0
+        },
+        {
+          "error": null,
+          "label": "gyroscope_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:49.427889Z",
+          "units": "rad/s",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "magnetometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:49.673888Z",
+          "units": "microtesla",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "orientation",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:49.926880Z",
+          "units": "degrees",
+          "value": {
+            "pitch": 0.0,
+            "roll": 0.0,
+            "yaw": 0.0
+          }
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "temperature_from_humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:50.172926Z",
+          "units": "degC",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "temperature_from_pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:50.280332Z",
+          "units": "degC",
+          "value": 0
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:50.469516Z",
+          "units": "percent_RH",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:50.495341Z",
+          "units": "mbar",
+          "value": 0
+        }
+      ],
+      "sample_index": 0,
+      "timestamp_utc": "2026-08-23T16:07:49.004214Z"
+    },
+    {
+      "readings": [
+        {
+          "error": null,
+          "label": "accelerometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:50.766398Z",
+          "units": "g",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "vector_norm_g": 0.0
+        },
+        {
+          "error": null,
+          "label": "gyroscope_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:50.962859Z",
+          "units": "rad/s",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "magnetometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:51.216522Z",
+          "units": "microtesla",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "orientation",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:51.434493Z",
+          "units": "degrees",
+          "value": {
+            "pitch": 0.0,
+            "roll": 0.0,
+            "yaw": 0.0
+          }
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "temperature_from_humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:51.652466Z",
+          "units": "degC",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "temperature_from_pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:51.759346Z",
+          "units": "degC",
+          "value": 0
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:51.804802Z",
+          "units": "percent_RH",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:51.915319Z",
+          "units": "mbar",
+          "value": 0
+        }
+      ],
+      "sample_index": 1,
+      "timestamp_utc": "2026-08-23T16:07:50.766380Z"
+    },
+    {
+      "readings": [
+        {
+          "error": null,
+          "label": "accelerometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:52.160913Z",
+          "units": "g",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "vector_norm_g": 0.0
+        },
+        {
+          "error": null,
+          "label": "gyroscope_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:52.374880Z",
+          "units": "rad/s",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "magnetometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:52.627877Z",
+          "units": "microtesla",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "orientation",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:52.881504Z",
+          "units": "degrees",
+          "value": {
+            "pitch": 0.0,
+            "roll": 0.0,
+            "yaw": 0.0
+          }
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "temperature_from_humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:53.099502Z",
+          "units": "degC",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "temperature_from_pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:53.206323Z",
+          "units": "degC",
+          "value": 0
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:53.251804Z",
+          "units": "percent_RH",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:53.362327Z",
+          "units": "mbar",
+          "value": 0
+        }
+      ],
+      "sample_index": 2,
+      "timestamp_utc": "2026-08-23T16:07:52.160896Z"
+    },
+    {
+      "readings": [
+        {
+          "error": null,
+          "label": "accelerometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:53.607987Z",
+          "units": "g",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "vector_norm_g": 0.0
+        },
+        {
+          "error": null,
+          "label": "gyroscope_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:53.773487Z",
+          "units": "rad/s",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "magnetometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:53.997984Z",
+          "units": "microtesla",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "orientation",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:54.180893Z",
+          "units": "degrees",
+          "value": {
+            "pitch": 0.0,
+            "roll": 0.0,
+            "yaw": 0.0
+          }
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "temperature_from_humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:54.426916Z",
+          "units": "degC",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "temperature_from_pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:54.534329Z",
+          "units": "degC",
+          "value": 0
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:54.579806Z",
+          "units": "percent_RH",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:54.690359Z",
+          "units": "mbar",
+          "value": 0
+        }
+      ],
+      "sample_index": 3,
+      "timestamp_utc": "2026-08-23T16:07:53.607950Z"
+    },
+    {
+      "readings": [
+        {
+          "error": null,
+          "label": "accelerometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:54.901260Z",
+          "units": "g",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "vector_norm_g": 0.0
+        },
+        {
+          "error": null,
+          "label": "gyroscope_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:55.066443Z",
+          "units": "rad/s",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "magnetometer_raw",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:55.298435Z",
+          "units": "microtesla",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "error": null,
+          "label": "orientation",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:55.495429Z",
+          "units": "degrees",
+          "value": {
+            "pitch": 0.0,
+            "roll": 0.0,
+            "yaw": 0.0
+          }
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "temperature_from_humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:55.727433Z",
+          "units": "degC",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "temperature_from_pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:55.820352Z",
+          "units": "degC",
+          "value": 0
+        },
+        {
+          "error": {
+            "errno": null,
+            "text": "Humidity Init Failed",
+            "type": "OSError"
+          },
+          "label": "humidity",
+          "success": false,
+          "timestamp_utc": "2026-08-23T16:07:55.898888Z",
+          "units": "percent_RH",
+          "value": null
+        },
+        {
+          "error": null,
+          "label": "pressure",
+          "success": true,
+          "timestamp_utc": "2026-08-23T16:07:56.017325Z",
+          "units": "mbar",
+          "value": 0
+        }
+      ],
+      "sample_index": 4,
+      "timestamp_utc": "2026-08-23T16:07:54.901242Z"
+    }
+  ],
+  "timestamp_utc": "2026-08-23T16:07:48.584459Z"
+}

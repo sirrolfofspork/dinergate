@@ -1,0 +1,10 @@
+{
+  "backup": "/boot/firmware/config.txt.pre-i2c-50khz-test-20260823T160328Z",
+  "before_sha256": "52f053fd8b20f038211a3495010c9d47f0eb73dd6fb680fa01e1189b9e003805",
+  "backup_sha256": "52f053fd8b20f038211a3495010c9d47f0eb73dd6fb680fa01e1189b9e003805",
+  "after_sha256": "84cc4e3c386daa8bc415c3c04cbae161d80d26704539f573f6fb32fa9688ac6d",
+  "old_line": "dtparam=i2c_arm=on",
+  "new_line": "dtparam=i2c_arm=on,i2c_arm_baudrate=50000",
+  "bytes_before": 2096,
+  "bytes_after": 2119
+}

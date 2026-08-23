@@ -1,0 +1,6 @@
+of_node=/sys/firmware/devicetree/base/axi/pcie@1000120000/rp1/i2c@74000
+clock_frequency_hz=100000
+clock_frequency_hex=000186a0
+status=okay
+config_i2c_line=dtparam=i2c_arm=on
+uptime_seconds=29.74

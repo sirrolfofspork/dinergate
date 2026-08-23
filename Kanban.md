@@ -1127,8 +1127,10 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 - **Case D:** PCA9685 corrupt, Sense HAT invalid.
 - EEPROM suppression and manual overlay selection did not resolve the stack; the actuator-disconnected repeat also reproduced identically. Firmware HAT auto-detection and the connected actuator subsystem are therefore both weakened as primary causes.
-- Keep servo output blocked. Unpowered measurements found matched 2.0 kΩ pull-ups from SDA and SCL to 3.3 V, ruling out a gross static short/mismatch but not dynamic bus failure. Next escalation is powered idle-voltage and transaction-time waveform characterization, then a documented lower-I2C-baud cold-boot test or hardware interposer/alternate bus.
+- Keep servo output blocked. Unpowered measurements found matched 2.0 kΩ pull-ups from SDA and SCL to 3.3 V, ruling out a gross static short/mismatch. A cold boot with live bus-1 `clock-frequency=50000` reproduced the exact same 25 failed PCA9685 registers, 9 reset mismatches, `SDA stuck at low`, and invalid Sense data; nominal 100 kHz timing is not a sufficient cause. The baud override was then rolled back byte-for-byte and a second cold cycle verified live bus 1 back at `100000` Hz.
+- Powered probing was skipped because SKK lacked safe probe hardware. Next isolation is a GPIO interposer/extender or alternate I2C bus; capture waveforms only when safe test access exists.
 - Electrical measurements: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/electrical-measurements.md`.
+- 50 kHz test evidence: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/i2c-50khz-test/20260823T160328Z/README.md`.
 - Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
 
 ## Review

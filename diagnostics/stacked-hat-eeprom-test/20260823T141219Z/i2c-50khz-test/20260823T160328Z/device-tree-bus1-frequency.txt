@@ -1,0 +1,5 @@
+of_node=/sys/firmware/devicetree/base/axi/pcie@1000120000/rp1/i2c@74000
+clock_frequency_hz=50000
+clock_frequency_hex=0000c350
+status=okay
+compatible=snps,designware-i2c

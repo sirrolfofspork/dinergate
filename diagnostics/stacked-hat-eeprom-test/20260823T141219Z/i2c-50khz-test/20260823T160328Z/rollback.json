@@ -1,0 +1,7 @@
+{
+  "backup": "/boot/firmware/config.txt.pre-i2c-50khz-test-20260823T160328Z",
+  "test_sha256": "84cc4e3c386daa8bc415c3c04cbae161d80d26704539f573f6fb32fa9688ac6d",
+  "restored_sha256": "52f053fd8b20f038211a3495010c9d47f0eb73dd6fb680fa01e1189b9e003805",
+  "backup_sha256": "52f053fd8b20f038211a3495010c9d47f0eb73dd6fb680fa01e1189b9e003805",
+  "restored_matches_backup": true
+}

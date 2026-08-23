@@ -1,0 +1,33 @@
+
+[    0.016994] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    0.017022] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    0.017177] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    0.017204] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    0.460194] i2c_dev: i2c /dev entries driver
+[    0.587766] systemd[1]: bpf-restrict-fs: BPF LSM hook not enabled in the kernel, BPF LSM not supported.
+[    1.034112] brcmstb-i2c 107d508200.i2c:  @97500hz registered in interrupt mode
+[    1.034429] brcmstb-i2c 107d508280.i2c:  @97500hz registered in interrupt mode
+[    1.342768] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    1.343373] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    1.343391] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    1.566005] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    1.566034] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    2.778243] systemd[1]: bpf-restrict-fs: BPF LSM hook not enabled in the kernel, BPF LSM not supported.
+[    4.445134] input: Raspberry Pi Sense HAT Joystick as /devices/platform/axi/1000120000.pcie/1f00074000.i2c/i2c-1/1-0046/1f00074000.i2c:sensehat@46:joystick/input/input2
+[    4.455128] fb0: RPi-Sense FB frame buffer device
+[    4.577589] st-magn-i2c 1-001c: supply vdd not found, using dummy regulator
+[    4.577693] st-magn-i2c 1-001c: supply vddio not found, using dummy regulator
+[    4.577690] rp1-cfe 1f00128000.csi: found subdevice /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    4.580967] st-press-i2c 1-005c: supply vdd not found, using dummy regulator
+[    4.581053] st-press-i2c 1-005c: supply vddio not found, using dummy regulator
+[    4.614618] i2c_designware 1f00074000.i2c: i2c_dw_handle_tx_abort: lost arbitration
+[    4.625966] i2c_designware 1f00074000.i2c: i2c_dw_handle_tx_abort: SDA stuck at low
+[    4.626013] st-magn-i2c 1-001c: error -EREMOTEIO: failed to read Who-Am-I register.
+[    4.626134] st-magn-i2c 1-001c: probe with driver st-magn-i2c failed with error -121
+[    4.629313] i2c_designware 1f00074000.i2c: i2c_dw_handle_tx_abort: lost arbitration
+[    4.639958] i2c_designware 1f00074000.i2c: i2c_dw_handle_tx_abort: SDA stuck at low
+[    4.640007] st-press-i2c 1-005c: error -EREMOTEIO: failed to read Who-Am-I register.
+[    4.640178] st-press-i2c 1-005c: probe with driver st-press-i2c failed with error -121
+[    4.916231] SPI driver st-magn-spi has no spi_device_id for st,lsm303agr-magn
+[    4.916242] SPI driver st-magn-spi has no spi_device_id for st,lsm9ds1-magn
+[    4.916244] SPI driver st-magn-spi has no spi_device_id for st,lsm303c-magn
