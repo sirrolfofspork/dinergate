@@ -1251,6 +1251,35 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 **Progress:** Standalone channels 0–3 respond within the conservative range; raw directions and uncertainty are documented. The robot body is not yet printed, so leg mapping, horn neutral, mechanical limits, and ROS-axis direction are deferred. Production `robot.yaml` is unchanged.
 
+### DG-022 — IMX708 NoIR pre-body camera validation
+
+**Status:** Done — hardware capture path healthy; ROS backend remains unimplemented
+
+**Purpose:** Verify the installed camera beyond enumeration before body fabrication.
+
+**Scope:**
+
+- Confirm non-root IMX708 NoIR enumeration and RP1 CFE/PiSP media topology.
+- Capture one bounded 2304×1296 still with metadata.
+- Capture and fully decode one bounded 10-second 1536×864 H.264 stream.
+- Inspect actual frames for exposure, focus, obstruction, corruption, and obvious CSI/ribbon faults.
+- Preserve kernel camera evidence and distinguish hardware health from ROS integration status.
+
+**Acceptance checks:**
+
+- [x] `rpicam-hello` enumerates `imx708_noir [4608x2592 10-bit RGGB]` without sudo.
+- [x] Still capture produces a valid 2304×1296 JPEG with matching remote/local SHA-256.
+- [x] Metadata reports completed autofocus and plausible exposure/sensor values.
+- [x] Ten-second H.264 capture produces 289 decodable 1536×864 frames with matching hashes.
+- [x] Full-stream FFmpeg decode returns zero with no decode errors.
+- [x] Visual inspection finds a coherent scene and no tearing, band corruption, dead region, or obvious ribbon fault.
+- [x] Kernel camera log shows sensor binding and capture link activity with zero critical camera-error matches.
+- [x] Servo `V+` remains off and no actuator output occurs.
+
+**Evidence:** `diagnostics/camera-validation/20260823T201714Z/README.md`.
+
+**Result:** Camera hardware, non-root access, CSI/RP1/PiSP pipeline, autofocus, still capture, and bounded streaming are healthy. The loose camera is rotated and mostly obstructed by nearby fabric; low indoor light causes high gain and softness. `camera_node.py` remains a placeholder and does not publish frames, so ROS integration is a separate future card.
+
 ## Review
 
 _None._

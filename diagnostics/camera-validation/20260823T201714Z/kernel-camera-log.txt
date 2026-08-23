@@ -1,0 +1,39 @@
+[    0.017011] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    0.017038] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    0.017181] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    0.017208] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    0.022123] SCSI subsystem initialized
+[    0.065346] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 245)
+[    0.481328] platform 1000880000.pisp_be: bcm2712_iommu_of_xlate: MMU 1000005100.iommu
+[    0.481332] platform 1000880000.pisp_be: bcm2712_iommu_probe_device: MMU 1000005100.iommu
+[    0.481337] platform 1000880000.pisp_be: bcm2712_iommu_device_group: MMU 1000005100.iommu
+[    0.481342] platform 1000880000.pisp_be: Adding to iommu group 0
+[    0.481395] platform 1000880000.pisp_be: bcm2712_iommu_attach_dev: MMU 1000005100.iommu
+[    1.378614] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    1.379172] platform 1f00128000.csi: bcm2712_iommu_of_xlate: MMU 1000005280.iommu
+[    1.379179] platform 1f00128000.csi: bcm2712_iommu_probe_device: MMU 1000005280.iommu
+[    1.379187] platform 1f00128000.csi: bcm2712_iommu_device_group: MMU 1000005280.iommu
+[    1.379193] platform 1f00128000.csi: Adding to iommu group 2
+[    1.379200] platform 1f00128000.csi: bcm2712_iommu_attach_dev: MMU 1000005280.iommu
+[    1.379229] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    1.379247] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    1.414523] /axi/pcie@1000120000/rp1/csi@128000: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    1.414562] /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a: Fixed dependency cycle(s) with /axi/pcie@1000120000/rp1/csi@128000
+[    4.514909] rp1-cfe 1f00128000.csi: DW dphy Host HW v1.20
+[    4.514939] rp1-cfe 1f00128000.csi: PiSP FE HW v0.1
+[    4.518958] rp1-cfe 1f00128000.csi: found subdevice /axi/pcie@1000120000/rp1/i2c@80000/imx708@1a
+[    4.601128] imx708 11-001a: camera module ID 0x0381
+[    4.601201] imx708 11-001a: ctrl(id:0x9f0902,val:0x232aaf80) is not handled
+[    4.602204] imx708 11-001a: ctrl(id:0x9e0902,val:0x2b20) is not handled
+[    4.602249] rp1-cfe 1f00128000.csi: Using sensor imx708_noir for capture
+[    4.602934] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-csi2_ch0] node id 0 successfully as /dev/video0
+[    4.603209] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-embedded] node id 1 successfully as /dev/video1
+[    4.604232] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-csi2_ch2] node id 2 successfully as /dev/video2
+[    4.604363] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-csi2_ch3] node id 3 successfully as /dev/video3
+[    4.605935] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-fe_image0] node id 4 successfully as /dev/video4
+[    4.608246] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-fe_image1] node id 5 successfully as /dev/video5
+[    4.608702] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-fe_stats] node id 6 successfully as /dev/video6
+[    4.609529] rp1-cfe 1f00128000.csi: Registered [rp1-cfe-fe_config] node id 7 successfully as /dev/video7
+[ 4704.813860] rp1-cfe 1f00128000.csi: Using a link rate of 900 Mbps
+[ 4707.849829] rp1-cfe 1f00128000.csi: Using a link rate of 900 Mbps
+[ 4772.020892] rp1-cfe 1f00128000.csi: Using a link rate of 900 Mbps

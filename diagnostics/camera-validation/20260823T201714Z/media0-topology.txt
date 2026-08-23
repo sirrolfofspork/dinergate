@@ -1,0 +1,128 @@
+Media controller API version 7.0.12
+
+Media device information
+------------------------
+driver          rp1-cfe
+model           rp1-cfe
+serial          
+bus info        platform:1f00128000.csi
+hw revision     0x114666
+driver version  7.0.12
+
+Device topology
+- entity 1: csi2 (8 pads, 9 links, 0 routes)
+            type V4L2 subdev subtype Unknown flags 0
+            device node name /dev/v4l-subdev0
+	pad0: SINK
+		[stream:0 fmt:SBGGR10_1X10/4608x2592 field:none colorspace:raw]
+		<- "imx708_noir":0 [ENABLED,IMMUTABLE]
+	pad1: SINK
+		[stream:0 fmt:unknown/28800x1 field:none]
+		<- "imx708_noir":1 [ENABLED,IMMUTABLE]
+	pad2: SINK
+		[stream:0 fmt:SRGGB10_1X10/640x480 field:none colorspace:raw xfer:none ycbcr:601 quantization:full-range]
+	pad3: SINK
+		[stream:0 fmt:SRGGB10_1X10/640x480 field:none colorspace:raw xfer:none ycbcr:601 quantization:full-range]
+	pad4: SOURCE
+		[stream:0 fmt:SBGGR16_1X16/4608x2592 field:none colorspace:raw]
+		-> "rp1-cfe-csi2_ch0":0 []
+		-> "pisp-fe":0 [ENABLED]
+	pad5: SOURCE
+		[stream:0 fmt:unknown/28800x1 field:none]
+		-> "rp1-cfe-embedded":0 [ENABLED]
+	pad6: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/640x480 field:none colorspace:raw xfer:none ycbcr:601 quantization:full-range]
+		-> "rp1-cfe-csi2_ch2":0 []
+		-> "pisp-fe":0 []
+	pad7: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/640x480 field:none colorspace:raw xfer:none ycbcr:601 quantization:full-range]
+		-> "rp1-cfe-csi2_ch3":0 []
+		-> "pisp-fe":0 []
+
+- entity 10: pisp-fe (5 pads, 7 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev1
+	pad0: SINK,MUST_CONNECT
+		[stream:0 fmt:SBGGR16_1X16/4608x2592 field:none colorspace:raw]
+		<- "csi2":4 [ENABLED]
+		<- "csi2":6 []
+		<- "csi2":7 []
+	pad1: SINK
+		[stream:0 fmt:FIXED/16384x1 field:none]
+		<- "rp1-cfe-fe_config":0 [ENABLED]
+	pad2: SOURCE
+		[stream:0 fmt:SBGGR16_1X16/4608x2592 field:none colorspace:raw]
+		-> "rp1-cfe-fe_image0":0 [ENABLED]
+	pad3: SOURCE
+		[stream:0 fmt:SBGGR16_1X16/4608x2592 field:none colorspace:raw]
+		-> "rp1-cfe-fe_image1":0 []
+	pad4: SOURCE
+		[stream:0 fmt:FIXED/16384x1 field:none]
+		-> "rp1-cfe-fe_stats":0 [ENABLED]
+
+- entity 16: imx708_noir (2 pads, 2 links, 0 routes)
+             type V4L2 subdev subtype Sensor flags 0
+             device node name /dev/v4l-subdev2
+	pad0: SOURCE
+		[stream:0 fmt:SBGGR10_1X10/4608x2592 field:none colorspace:raw xfer:none ycbcr:601 quantization:full-range
+		 crop.bounds:(16,24)/4608x2592
+		 crop:(16,24)/4608x2592]
+		-> "csi2":0 [ENABLED,IMMUTABLE]
+	pad1: SOURCE
+		[stream:0 fmt:unknown/28800x1 field:none
+		 crop.bounds:(16,24)/4608x2592
+		 crop:(16,24)/4608x2592]
+		-> "csi2":1 [ENABLED,IMMUTABLE]
+
+- entity 19: dw9807 11-000c (0 pad, 0 link, 0 routes)
+             type V4L2 subdev subtype Lens flags 0
+             device node name /dev/v4l-subdev3
+
+- entity 21: rp1-cfe-csi2_ch0 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video0
+	pad0: SINK,MUST_CONNECT
+		<- "csi2":4 []
+
+- entity 25: rp1-cfe-embedded (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video1
+	pad0: SINK,MUST_CONNECT
+		<- "csi2":5 [ENABLED]
+
+- entity 29: rp1-cfe-csi2_ch2 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video2
+	pad0: SINK,MUST_CONNECT
+		<- "csi2":6 []
+
+- entity 33: rp1-cfe-csi2_ch3 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video3
+	pad0: SINK,MUST_CONNECT
+		<- "csi2":7 []
+
+- entity 37: rp1-cfe-fe_image0 (1 pad, 1 link)
+             type Node subtype V4L flags 1
+             device node name /dev/video4
+	pad0: SINK,MUST_CONNECT
+		<- "pisp-fe":2 [ENABLED]
+
+- entity 41: rp1-cfe-fe_image1 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video5
+	pad0: SINK,MUST_CONNECT
+		<- "pisp-fe":3 []
+
+- entity 45: rp1-cfe-fe_stats (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video6
+	pad0: SINK,MUST_CONNECT
+		<- "pisp-fe":4 [ENABLED]
+
+- entity 49: rp1-cfe-fe_config (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video7
+	pad0: SOURCE,MUST_CONNECT
+		-> "pisp-fe":1 [ENABLED]
+

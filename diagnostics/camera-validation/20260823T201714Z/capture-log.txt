@@ -1,0 +1,31 @@
+[1:18:24.376225274] [15459]  INFO Camera camera_manager.cpp:340 libcamera v0.7.0
+[1:18:24.394610613] [15462]  INFO RPI pisp.cpp:720 libpisp version 1.3.0
+[1:18:24.395308161] [15462]  WARN CameraSensorProperties camera_sensor_properties.cpp:548 No static properties available for 'imx708_noir'
+[1:18:24.395319105] [15462]  WARN CameraSensorProperties camera_sensor_properties.cpp:550 Please consider updating the camera sensor properties database
+[1:18:24.476366324] [15462]  INFO IPAProxy ipa_proxy.cpp:180 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx708_noir.json
+[1:18:24.483860114] [15462]  WARN RPiController controller.cpp:158 No algorithm found for "rpi.syc"
+[1:18:24.484446274] [15462]  WARN CameraSensor camera_sensor_legacy.cpp:502 'imx708_noir': No sensor delays found in static properties. Assuming unverified defaults.
+[1:18:24.484874547] [15462]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a' for pipeline handler rpi/pisp
+[1:18:24.484883158] [15462]  INFO RPI pisp.cpp:1208 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a to CFE device /dev/media0 and ISP device /dev/media1 using PiSP variant BCM2712_D0
+WARNING: Capture will not make use of temporal denoise
+         Consider using the --zsl option for best results, for example:
+         rpicam-still --zsl -o /tmp/dg-camera-test.jpg
+[1:18:24.733733715] [15462]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc30
+[1:18:24.733757715] [15462]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc12
+Mode selection for 2304:1296:12:P
+    SRGGB10_CSI2P,1536x864/0 - Score: 3400
+    SRGGB10_CSI2P,2304x1296/0 - Score: 1000
+    SRGGB10_CSI2P,4608x2592/0 - Score: 1900
+Stream configuration adjusted
+[1:18:24.733996583] [15459]  INFO Camera camera.cpp:1215 configuring streams: (0) 2304x1296-YUV420/sYCC (1) 2304x1296-BGGR_PISP_COMP1/RAW
+[1:18:24.734162026] [15462]  INFO RPI pisp.cpp:1512 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a - Selected sensor format: 2304x1296-SBGGR10_1X10/RAW - Selected CFE format: 2304x1296-PC1B/RAW
+[1:18:27.777387452] [15462]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc30
+[1:18:27.777419489] [15462]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc12
+Mode selection for 2304:1296:12:P
+    SRGGB10_CSI2P,1536x864/0 - Score: 3400
+    SRGGB10_CSI2P,2304x1296/0 - Score: 1000
+    SRGGB10_CSI2P,4608x2592/0 - Score: 1900
+Stream configuration adjusted
+[1:18:27.777632709] [15459]  INFO Camera camera.cpp:1215 configuring streams: (0) 2304x1296-YUV420/sYCC (1) 2304x1296-BGGR_PISP_COMP1/RAW
+[1:18:27.781334688] [15462]  INFO RPI pisp.cpp:1512 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a - Selected sensor format: 2304x1296-SBGGR10_1X10/RAW - Selected CFE format: 2304x1296-PC1B/RAW
+Still capture image received
