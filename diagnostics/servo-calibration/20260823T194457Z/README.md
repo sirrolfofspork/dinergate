@@ -250,6 +250,27 @@ Classification:
 - no body/joint mapping or ROS-axis sign can be assigned;
 - external `V+` was switched off after every sample.
 
+## Channel 2 samples
+
+Each channel-2 sample had separate SKK confirmation of restraint, observation, cutoff access, and external `V+` energized for that sample only. Every command used a 0.5-second bound and ended with FULL_OFF verification plus an independent 67-register map.
+
+| Pulse | Effective ticks | Actual duration | Operator observation | Cleanup/map |
+|---:|---:|---:|---|---|
+| 1400 µs | 287 | 0.500716148999345 s | Clockwise twitch | FULL_OFF; 67/67 |
+| 1500 µs | 307 | 0.5007227969999803 s | Counterclockwise twitch | FULL_OFF; 67/67 |
+| 1600 µs | 328 | 0.5007311300000765 s | Probably counterclockwise | FULL_OFF; 67/67 |
+
+All preparations were already-ready at `50.028816598360656 Hz` with zero control writes. Post-maps retained `0x20/0x04/0x79` and 16/16 channels FULL_OFF.
+
+Classification:
+
+- the standalone servo on channel 2 responds throughout 1400–1600 µs;
+- 1400 µs produced a clearly clockwise response;
+- 1500 µs produced counterclockwise movement;
+- the 1600 µs direction remains explicitly uncertain but was probably counterclockwise;
+- no body/joint mapping or ROS-axis sign can be assigned;
+- external `V+` was switched off after every sample.
+
 ## Next gate
 
-Channel 1 bench characterization is complete within the current conservative range. A possible next diagnostic is the standalone servo on channel 2 at 1500 µs for no more than 0.5 seconds. It requires fresh confirmation of restraint, observation of channel 2, cutoff access, and external rail state.
+Channel 2 bench characterization is complete within the conservative range. A possible next diagnostic is the standalone servo on channel 3 at 1500 µs for no more than 0.5 seconds. It requires fresh confirmation of restraint, observation of channel 3, cutoff access, and external rail state.
