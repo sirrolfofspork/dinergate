@@ -98,13 +98,10 @@ The evidence now isolates the fault to the Sense HAT's physical presence in the 
 
 This does not identify whether the root mechanism is the Sense HAT board itself, stacking/contact geometry, or the electrical interaction between the two boards. It does establish that the Servo HAT and PCA9685 operate cleanly when the Sense HAT is physically absent.
 
-## Safety and next action
+## Follow-up completed
 
-Keep servos and external Servo HAT `V+` disconnected. Do not command motion yet. Before any supervised servo test:
+The stale manual Sense overlay was removed under a timestamped rollback backup, followed by a cold boot. Ghost Sense devices and probe errors disappeared while the PCA9685 map remained 67/67 clean.
 
-1. remove the now-stale manual `rpi-sense-v2` overlay in a separate reversible provisioning change;
-2. cold boot and confirm another clean PCA9685 map;
-3. restore and verify a servo-safe 50 Hz PCA9685 state through the project-owned gated backend;
-4. only then consider bounded, supervised, unloaded servo validation.
+The previously proven no-motion control sequence then restored `MODE1=0x20`, `MODE2=0x04`, and `PRE_SCALE=0x79` (approximately 50.03 Hz) using only four MODE1/MODE2/PRESCALE writes. All sixteen channels remained `FULL_OFF`, all 64 channel bytes were unchanged, and an independent post-restore map remained 67/67 clean with zero errors. Full evidence: [`post-overlay-cleanup/20260823T173338Z/`](post-overlay-cleanup/20260823T173338Z/).
 
-If Sense-class sensing is still required, use a separate I2C bus, an interposer/extender with validation, or a simpler dedicated IMU rather than returning immediately to the failing physical stack.
+Physical motion remains blocked. Reintroduce one variable at a time: servos connected with rail off and a clean map, then rail on with channels FULL_OFF and another clean map, then one explicitly approved supervised unloaded channel test.

@@ -1,0 +1,7 @@
+MODE1=0x20
+MODE2=0x04
+PRE_SCALE=0x79
+frequency_hz=50.028816598360656
+clock_frequency_hz=100000
+sense_overlay_active=false
+uptime_seconds=269.12

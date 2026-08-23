@@ -1134,7 +1134,10 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - SKK then physically removed the Sense HAT while the manual overlay remained configured. The Servo HAT-only PCA9685 map became fully clean: initial `67/67` successful reads and ten additional byte-identical maps totaling `670` reads with zero errors. All 25 formerly failing positions recovered, and boot logs no longer contained `lost arbitration` or `SDA stuck at low`.
 - All sixteen PCA channels currently have `FULL_OFF` set (`LEDn_OFF_H=0x10`), a safe pre-existing output-disabled state; `PRE_SCALE=0x1e` remains non-servo-safe. No writes or motion were issued.
 - Servo HAT-only evidence: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/servo-hat-only/20260823T172645Z/README.md`.
-- The fault is isolated to the Sense HAT's physical presence in the shared stack/topology. Next: remove the stale manual Sense overlay reversibly, cold boot, reconfirm the clean map, then separately restore/verify 50 Hz before any supervised unloaded motion.
+- The stale manual Sense overlay was removed under `/boot/firmware/config.txt.pre-remove-sense-overlay-20260823T173338Z`; a cold boot removed all ghost Sense nodes/probe errors and preserved a `67/67` clean PCA map.
+- The established repo-transport no-motion sequence wrote only MODE1/MODE2/PRESCALE and restored `MODE1=0x20`, `MODE2=0x04`, `PRE_SCALE=0x79` (`50.0288 Hz`). All 64 channel bytes remained unchanged, all 16 channels remained FULL_OFF, and an independent post-restore map was `67/67` clean with zero errors.
+- Cleanup/50 Hz evidence: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/servo-hat-only/20260823T172645Z/post-overlay-cleanup/20260823T173338Z/README.md`.
+- Physical motion remains blocked. Next gate: connect intended servos with rail off and rerun the map; then rail on with channels FULL_OFF and rerun before any supervised single-channel motion.
 - Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
 
 ## Review

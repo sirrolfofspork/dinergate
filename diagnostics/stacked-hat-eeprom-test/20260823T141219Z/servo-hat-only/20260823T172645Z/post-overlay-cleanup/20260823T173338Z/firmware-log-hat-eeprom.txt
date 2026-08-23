@@ -1,0 +1,4 @@
+014556.443: Loaded overlay 'bcm2712d0'
+014731.319: Loaded overlay 'imx708'
+014982.723: Loaded overlay 'vc4-kms-v3d-pi5'
+015119.448: Loaded overlay 'dwc2'

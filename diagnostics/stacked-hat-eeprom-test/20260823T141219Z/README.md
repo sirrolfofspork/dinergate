@@ -233,9 +233,10 @@ Keep all servo output blocked. The physical isolation has now produced a clean S
 1. Completed: unpowered SDA/SCL pull-ups measured at 2.0 kΩ on both lines.
 2. Completed: verified 50 kHz stacked-HAT cold boot; no improvement.
 3. Completed: physical Sense HAT removal; 10 clean PCA9685 maps, 670 reads, zero errors.
-4. Remove the stale manual `rpi-sense-v2` overlay in a separate reversible change, cold boot, and reconfirm the clean map.
-5. Restore and verify servo-safe 50 Hz state only through the project-owned gated backend.
-6. Perform no motion until the clean map, safe frequency, external-power state, and supervised unloaded test scope are all explicitly confirmed.
-7. If sensing remains required, prefer an alternate I2C bus, validated interposer, or dedicated IMU instead of the failing direct HAT stack.
+4. Completed: stale manual `rpi-sense-v2` overlay removed under rollback backup; cold boot eliminated ghost devices and preserved a 67/67 clean map.
+5. Completed: verified nominal 50 Hz restored through the project-owned transport using only MODE1/MODE2/PRESCALE writes; all channels remained FULL_OFF and the post-map was clean.
+6. Next: connect intended servos with external rail still off, then rerun the read-only map.
+7. If clean, power the external rail while channels remain FULL_OFF and rerun the map before any motion.
+8. Perform no motion until the hardware state, clean map, cutoff access, channel, pulse range, and supervision are explicitly confirmed.
 
 The EEPROM suppression configuration remains a diagnostic configuration under test, not yet a declared permanent provisioning change.
