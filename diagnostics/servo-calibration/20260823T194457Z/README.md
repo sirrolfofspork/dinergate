@@ -134,8 +134,53 @@ Classification:
 - it does not prove that the attached servo moved;
 - no offset escalation was attempted under this authorization.
 
-SKK turned external Servo HAT `V+` off after the sample. It must remain off until a separately confirmed bounded offset sample.
+SKK turned external Servo HAT `V+` off after the sample.
+
+## Channel 0 positive-offset sample
+
+SKK separately reconfirmed restraint, observation of the channel-0 servo, immediate cutoff access, and external `V+` energized for exactly one channel-0 sample at 1600 µs for 0.5 seconds.
+
+Software report:
+
+```text
+outcome=completed
+preparation.already_ready=true
+preparation.controls_written=false
+effective_frequency_hz=50.028816598360656
+effective_tick_count=328
+command.attempted=true
+command.succeeded=true
+elapsed_duration_s=0.5007303540000976
+cleanup.off_channel_succeeded=true
+cleanup.readback_registers=[0x00,0x00,0x00,0x10]
+cleanup.readback_full_off=true
+```
+
+Independent post-sample map:
+
+```text
+67/67 successful reads
+0 failed reads
+MODE1=0x20
+MODE2=0x04
+PRE_SCALE=0x79
+16/16 channels FULL_OFF
+```
+
+Operator observation:
+
+```text
+Visible counterclockwise twitch from SKK's viewing position.
+```
+
+Classification:
+
+- channel 0 is electrically and mechanically responsive to a +100 µs offset from neutral;
+- observed direction at 1600 µs was counterclockwise from the operator's viewing position;
+- the viewing position is not yet defined relative to a ROS joint axis, so this does not justify a production `direction` value;
+- external `V+` was switched off after the sample;
+- no opposite-offset sample was included in this authorization.
 
 ## Next gate
 
-A possible next diagnostic is one channel-0 positive sample at 1600 µs for no more than 0.5 seconds, followed by immediate FULL_OFF and an independent map. That test requires fresh confirmation of restraint, watched component, cutoff access, and external rail state.
+A possible next diagnostic is one channel-0 negative sample at 1400 µs for no more than 0.5 seconds, followed by immediate FULL_OFF and an independent map. That test requires fresh confirmation of restraint, watched component, cutoff access, and external rail state.

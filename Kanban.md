@@ -1245,9 +1245,9 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 **Evidence root:** `diagnostics/servo-calibration/20260823T194457Z/`.
 
-**Current authorization:** The channel-0 1500 µs neutral sample completed with verified FULL_OFF cleanup and no visible movement. External `V+` is off. No offset sample is authorized until the physical gate is reconfirmed.
+**Current authorization:** Channel 0 at 1500 µs produced no visible movement; channel 0 at 1600 µs produced a counterclockwise twitch from SKK's viewing position. Both ended with verified FULL_OFF and clean maps. External `V+` is off. No 1400 µs sample is authorized until the physical gate is reconfirmed.
 
-**Progress:** Channel 0 neutral response recorded; mapping/direction remain unresolved. Production `robot.yaml` is unchanged.
+**Progress:** Channel 0 neutral and positive-offset responses are recorded; channel identity and ROS-axis direction remain unresolved. Production `robot.yaml` is unchanged.
 
 ## Review
 
