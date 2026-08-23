@@ -1184,7 +1184,7 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 ### DG-020 — ROS hardware timeout and runtime disarm
 
-**Status:** Planned / hardware tracking blocked
+**Status:** Done
 
 **Purpose:** Close pre-existing runtime safety gaps before normal ROS hardware tracking.
 
@@ -1196,6 +1196,24 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - Add fake-backend controller tests before any ROS hardware launch.
 
 **Non-goals:** No gait, autonomous movement, or integrated walking test.
+
+**Acceptance checks:**
+
+- [x] Timeout calls `all_off()` once and publishes `timeout_disarmed` once.
+- [x] Repeated watchdog ticks produce no backend writes or duplicate state publications.
+- [x] A valid post-timeout target writes first and clears the timeout latch only on success.
+- [x] Invalid targets never clear timeout or fault latches.
+- [x] Callback-time `ServoSafetyError`/`ServoWriteError` enters terminal fault disarm and attempts bounded cleanup.
+- [x] Cleanup failure is logged separately and does not cause retry loops.
+- [x] Later valid/invalid targets and watchdog ticks make zero hardware calls after fault.
+- [x] Robot and simulation suites pass (`73` and `3`).
+- [x] Rail-off real-PCA method harness produces exactly one four-channel FULL_OFF pass across three watchdog calls.
+- [x] Real rclpy executor publishes exactly one `timeout_disarmed` state with zero targets and zero motion writes.
+- [x] Final PCA9685 map is `67/67` clean at `0x20/0x04/0x79`, with 16/16 channels FULL_OFF.
+
+**Evidence:** `diagnostics/runtime-disarm/20260823T193007Z/README.md`.
+
+**Result:** Timeout now performs a latched hardware disarm rather than status-only publication. Callback write failures enter observable terminal fault disarm. Both method-level and real-rclpy rail-off tests passed with no targets or motion writes; external servo rail remained off.
 
 ## Review
 

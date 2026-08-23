@@ -32,6 +32,7 @@ from dinergate_robot.servo_backend import (  # noqa: E402
     target_prescale_for_frequency,
 )
 from dinergate_robot.servo_controller import ServoController  # noqa: E402
+from dinergate_robot import LEG_NAMES  # noqa: E402
 from test_servo_backend import FakeTransport, build_hardware_backend  # noqa: E402
 
 
@@ -68,6 +69,7 @@ def make_controller(**overrides):
         "i2c_bus": 1,
         "write_retries": 3,
         "retry_delay_s": 0.05,
+        "update_timeout_s": 0.25,
     }
     defaults.update(overrides)
     params = {name: FakeParam(value) for name, value in defaults.items()}
@@ -200,3 +202,212 @@ def test_build_backend_deinits_on_unexpected_prepare_error(monkeypatch):
     assert backend.deinitialized is True
     error_messages = [message for level, message in controller._logger.messages if level == "error"]
     assert any("failed unexpectedly" in message for message in error_messages)
+
+
+class FakeTime:
+    def __init__(self, nanoseconds):
+        self.nanoseconds = nanoseconds
+
+    def __sub__(self, other):
+        return FakeDuration(self.nanoseconds - other.nanoseconds)
+
+
+class FakeDuration:
+    def __init__(self, nanoseconds):
+        self.nanoseconds = nanoseconds
+
+
+class FakeClock:
+    def __init__(self, now_ns=0):
+        self._now_ns = now_ns
+
+    def now(self):
+        return FakeTime(self._now_ns)
+
+    def advance(self, seconds):
+        self._now_ns += int(seconds * 1e9)
+
+
+class FakeRuntimeBackend:
+    def __init__(self):
+        self.write_calls = []
+        self.off_calls = 0
+        self.write_error = None
+        self.off_error = None
+
+    def write_angles(self, angles):
+        self.write_calls.append(list(angles))
+        if self.write_error is not None:
+            raise self.write_error
+
+    def all_off(self):
+        self.off_calls += 1
+        if self.off_error is not None:
+            raise self.off_error
+
+
+def valid_target(positions=(0.0, 0.0, 0.0, 0.0)):
+    return SimpleNamespace(name=list(LEG_NAMES), position=list(positions))
+
+
+def make_runtime_controller(clock, backend, **overrides):
+    controller = make_controller(update_timeout_s=0.25, **overrides)
+    controller.get_clock = lambda: clock
+    controller.backend = backend
+    controller._timeout_disarmed = False
+    controller._fault_disarmed = False
+    controller.last_target = clock.now()
+    published = []
+    controller.publish_state = lambda value: published.append(value)
+    controller._published = published
+    return controller
+
+
+def test_watchdog_timeout_calls_all_off_and_publishes_once():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    controller = make_runtime_controller(clock, backend)
+
+    clock.advance(0.30)
+    controller.watchdog()
+
+    assert backend.off_calls == 1
+    assert controller._published == ["timeout_disarmed"]
+    assert controller._timeout_disarmed is True
+
+
+def test_repeated_watchdog_ticks_after_timeout_are_no_ops():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    controller = make_runtime_controller(clock, backend)
+
+    clock.advance(0.30)
+    controller.watchdog()
+    controller.watchdog()
+    controller.watchdog()
+
+    assert backend.off_calls == 1
+    assert controller._published == ["timeout_disarmed"]
+
+
+def test_valid_target_after_timeout_writes_first_clears_latch_and_publishes_tracking():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    controller = make_runtime_controller(clock, backend)
+
+    clock.advance(0.30)
+    controller.watchdog()
+    before = clock.now()
+    clock.advance(0.05)
+    controller.on_targets(valid_target((0.1, 0.0, -0.1, 0.0)))
+
+    assert backend.write_calls == [[0.1, 0.0, -0.1, 0.0]]
+    assert backend.off_calls == 1
+    assert controller._timeout_disarmed is False
+    assert controller.last_target.nanoseconds == clock.now().nanoseconds
+    assert controller.last_target.nanoseconds > before.nanoseconds
+    assert controller._published[-1] == "tracking_mock"
+
+
+def test_invalid_target_after_timeout_does_not_rearm():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    controller = make_runtime_controller(clock, backend)
+
+    clock.advance(0.30)
+    controller.watchdog()
+    controller.on_targets(SimpleNamespace(name=["wrong"], position=[0.0]))
+
+    assert backend.write_calls == []
+    assert backend.off_calls == 1
+    assert controller._timeout_disarmed is True
+    assert controller._published == ["timeout_disarmed"]
+
+
+@pytest.mark.parametrize("write_error", [ServoWriteError("write failed"), ServoSafetyError("unsafe")])
+def test_write_error_enters_fault_and_attempts_all_off(write_error):
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    backend.write_error = write_error
+    controller = make_runtime_controller(clock, backend)
+
+    controller.on_targets(valid_target())
+
+    assert backend.write_calls == [[0.0, 0.0, 0.0, 0.0]]
+    assert backend.off_calls == 1
+    assert controller._fault_disarmed is True
+    assert controller._published == ["fault_disarmed"]
+    error_messages = [message for level, message in controller._logger.messages if level == "error"]
+    assert any("Servo write failed" in message for message in error_messages)
+
+
+def test_fault_cleanup_failure_preserves_initiating_fault_and_remains_latched():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    backend.write_error = ServoWriteError("write failed")
+    backend.off_error = RuntimeError("cleanup failed")
+    controller = make_runtime_controller(clock, backend)
+
+    controller.on_targets(valid_target())
+
+    assert backend.off_calls == 1
+    assert controller._fault_disarmed is True
+    assert controller._published == ["fault_disarmed"]
+    error_messages = [message for level, message in controller._logger.messages if level == "error"]
+    assert any("Servo write failed" in message and "write failed" in message for message in error_messages)
+    assert any("Fault cleanup failed" in message and "cleanup failed" in message for message in error_messages)
+
+
+def test_later_targets_and_watchdog_after_fault_perform_zero_hardware_calls():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    backend.write_error = ServoSafetyError("unsafe")
+    controller = make_runtime_controller(clock, backend)
+
+    controller.on_targets(valid_target())
+    backend.write_calls.clear()
+    backend.off_calls = 0
+    controller._published.clear()
+
+    controller.on_targets(valid_target())
+    controller.on_targets(SimpleNamespace(name=["wrong"], position=[0.0]))
+    clock.advance(1.0)
+    controller.watchdog()
+
+    assert backend.write_calls == []
+    assert backend.off_calls == 0
+    assert controller._published == []
+    assert controller._fault_disarmed is True
+
+
+def test_watchdog_cleanup_failure_enters_fault_exactly_once():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    backend.off_error = RuntimeError("off failed")
+    controller = make_runtime_controller(clock, backend)
+
+    clock.advance(0.30)
+    controller.watchdog()
+    controller.watchdog()
+
+    assert backend.off_calls == 1
+    assert controller._fault_disarmed is True
+    assert controller._timeout_disarmed is True
+    assert controller._published == ["fault_disarmed"]
+    error_messages = [message for level, message in controller._logger.messages if level == "error"]
+    assert any("Watchdog cleanup failed" in message for message in error_messages)
+
+
+def test_successful_target_before_timeout_does_not_call_all_off():
+    clock = FakeClock()
+    backend = FakeRuntimeBackend()
+    controller = make_runtime_controller(clock, backend)
+
+    controller.on_targets(valid_target((0.05, 0.0, 0.0, 0.0)))
+    clock.advance(0.10)
+    controller.watchdog()
+
+    assert backend.write_calls == [[0.05, 0.0, 0.0, 0.0]]
+    assert backend.off_calls == 0
+    assert controller._published == ["tracking_mock"]
+    assert controller._timeout_disarmed is False

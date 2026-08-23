@@ -34,6 +34,8 @@ class ServoController(Node):
         self.declare_parameter("write_retries", 3)
         self.declare_parameter("retry_delay_s", 0.05)
         self.last_target = self.get_clock().now()
+        self._timeout_disarmed = False
+        self._fault_disarmed = False
         self.state = self.create_publisher(String, "/dinergate/servo_state", 10)
         self.backend = self._build_backend()
         self.create_subscription(JointState, "/dinergate/leg_targets", self.on_targets, 10)
@@ -114,26 +116,72 @@ class ServoController(Node):
         message.data = value
         self.state.publish(message)
 
-    def on_targets(self, message):
+    def _target_is_valid(self, message) -> bool:
         if tuple(message.name) != LEG_NAMES or len(message.position) != 4:
             self.get_logger().error("Rejected target: expected four ordered Dinergate leg joints")
-            return
+            return False
         minimum = self.get_parameter("min_angle_rad").value
         maximum = self.get_parameter("max_angle_rad").value
         if any(not math.isfinite(value) for value in message.position):
             self.get_logger().error("Rejected non-finite target")
-            return
+            return False
         if any(value < low or value > high for value, low, high in zip(message.position, minimum, maximum)):
             self.get_logger().error("Rejected out-of-range target")
-            return
-        self.backend.write_angles(message.position)
-        self.last_target = self.get_clock().now()
+            return False
+        return True
+
+    def _publish_tracking_state(self) -> None:
         self.publish_state("tracking_hardware" if self.hardware_output_enabled else "tracking_mock")
 
+    def _enter_fault_disarmed(self, reason: Exception, *, context: str) -> None:
+        if self._fault_disarmed:
+            return
+        self._fault_disarmed = True
+        self.get_logger().error(f"{context}: {type(reason).__name__}: {reason}")
+        try:
+            self.backend.all_off()
+        except Exception as cleanup_exc:
+            self.get_logger().error(
+                "Fault cleanup failed: "
+                f"{type(cleanup_exc).__name__}: {cleanup_exc}"
+            )
+        self.publish_state("fault_disarmed")
+
+    def on_targets(self, message):
+        if self._fault_disarmed:
+            if self._target_is_valid(message):
+                self.get_logger().error("Rejected target: controller fault-disarmed")
+            return
+        if not self._target_is_valid(message):
+            return
+        try:
+            self.backend.write_angles(message.position)
+        except (ServoSafetyError, ServoWriteError) as exc:
+            self._enter_fault_disarmed(exc, context="Servo write failed")
+            return
+        if self._timeout_disarmed:
+            self._timeout_disarmed = False
+        self.last_target = self.get_clock().now()
+        self._publish_tracking_state()
+
     def watchdog(self):
+        if self._fault_disarmed or self._timeout_disarmed:
+            return
         age = (self.get_clock().now() - self.last_target).nanoseconds / 1e9
-        if age > float(self.get_parameter("update_timeout_s").value):
-            self.publish_state("timeout_disarmed")
+        if age <= float(self.get_parameter("update_timeout_s").value):
+            return
+        self._timeout_disarmed = True
+        try:
+            self.backend.all_off()
+        except Exception as exc:
+            self.get_logger().error(
+                "Watchdog cleanup failed: "
+                f"{type(exc).__name__}: {exc}"
+            )
+            self._fault_disarmed = True
+            self.publish_state("fault_disarmed")
+            return
+        self.publish_state("timeout_disarmed")
 
 
 def main(args=None):

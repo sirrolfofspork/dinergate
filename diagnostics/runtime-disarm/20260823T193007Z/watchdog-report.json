@@ -1,0 +1,152 @@
+{
+  "channels": {
+    "0": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "1": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "10": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "11": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "12": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "13": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "14": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "15": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "2": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "3": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "4": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "5": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "6": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "7": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "8": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ],
+    "9": [
+      "0x00",
+      "0x00",
+      "0x00",
+      "0x10"
+    ]
+  },
+  "controls": [
+    "0x20",
+    "0x04",
+    "0x79"
+  ],
+  "external_servo_vplus": "operator-confirmed off before test",
+  "fault_disarmed": false,
+  "logs": [
+    [
+      "info",
+      "PCA9685 prepared requested_frequency_hz=50 prescale=0x79 effective_frequency_hz=50.028817 controls_written=False already_ready=True"
+    ]
+  ],
+  "motion_writes": 0,
+  "preparation_writes": [],
+  "states": [
+    "timeout_disarmed"
+  ],
+  "target_messages_sent": 0,
+  "timeout_disarmed": true,
+  "timeout_off_writes": [
+    [
+      6,
+      0,
+      0,
+      0,
+      16
+    ],
+    [
+      10,
+      0,
+      0,
+      0,
+      16
+    ],
+    [
+      14,
+      0,
+      0,
+      0,
+      16
+    ],
+    [
+      18,
+      0,
+      0,
+      0,
+      16
+    ]
+  ],
+  "timestamp_utc": "2026-08-23T19:32:02.224530+00:00",
+  "watchdog_calls": 3
+}
