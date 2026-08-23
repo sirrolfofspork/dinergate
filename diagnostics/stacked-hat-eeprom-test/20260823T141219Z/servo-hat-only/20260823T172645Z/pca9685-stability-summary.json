@@ -1,0 +1,322 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 2,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 3,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 4,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 5,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 6,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 7,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 8,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 9,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    },
+    {
+      "run": 10,
+      "reads_succeeded": 67,
+      "reads_failed": 0,
+      "reset_mismatches": 16,
+      "attempt_records": 67,
+      "error_attempts": 0,
+      "control_values": {
+        "MODE1": "0x11",
+        "MODE2": "0x04",
+        "PRE_SCALE": "0x1e"
+      },
+      "full_off_channels": [
+        "LED0_OFF_H",
+        "LED1_OFF_H",
+        "LED2_OFF_H",
+        "LED3_OFF_H",
+        "LED4_OFF_H",
+        "LED5_OFF_H",
+        "LED6_OFF_H",
+        "LED7_OFF_H",
+        "LED8_OFF_H",
+        "LED9_OFF_H",
+        "LED10_OFF_H",
+        "LED11_OFF_H",
+        "LED12_OFF_H",
+        "LED13_OFF_H",
+        "LED14_OFF_H",
+        "LED15_OFF_H"
+      ]
+    }
+  ],
+  "aggregate": {
+    "run_count": 10,
+    "total_successful_final_reads": 670,
+    "total_failed_final_reads": 0,
+    "total_error_attempts": 0,
+    "all_snapshots_identical": true,
+    "changed_values": []
+  }
+}

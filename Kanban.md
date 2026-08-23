@@ -1131,6 +1131,10 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - Powered probing was skipped because SKK lacked safe probe hardware. Next isolation is a GPIO interposer/extender or alternate I2C bus; capture waveforms only when safe test access exists.
 - Electrical measurements: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/electrical-measurements.md`.
 - 50 kHz test evidence: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/i2c-50khz-test/20260823T160328Z/README.md`.
+- SKK then physically removed the Sense HAT while the manual overlay remained configured. The Servo HAT-only PCA9685 map became fully clean: initial `67/67` successful reads and ten additional byte-identical maps totaling `670` reads with zero errors. All 25 formerly failing positions recovered, and boot logs no longer contained `lost arbitration` or `SDA stuck at low`.
+- All sixteen PCA channels currently have `FULL_OFF` set (`LEDn_OFF_H=0x10`), a safe pre-existing output-disabled state; `PRE_SCALE=0x1e` remains non-servo-safe. No writes or motion were issued.
+- Servo HAT-only evidence: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/servo-hat-only/20260823T172645Z/README.md`.
+- The fault is isolated to the Sense HAT's physical presence in the shared stack/topology. Next: remove the stale manual Sense overlay reversibly, cold boot, reconfirm the clean map, then separately restore/verify 50 Hz before any supervised unloaded motion.
 - Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
 
 ## Review

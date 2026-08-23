@@ -222,17 +222,20 @@ Full userspace data: [`post/sense-hat-high-level.json`](post/sense-hat-high-leve
 
 Firmware-supported EEPROM suppression and explicit manual Sense HAT v2 overlay loading did not resolve the stacked failure. The follow-up with all servos and Servo HAT `V+` disconnected reproduced the exact same final set of 25 failed PCA9685 registers. This substantially weakens both legacy HAT auto-detection and the connected actuator subsystem as primary causes.
 
-The runtime bus still reports `lost arbitration`, `SDA stuck at low`, and deterministic `errno 121` failures with both HATs stacked. Unpowered resistance measurements found matched 2.0 kΩ pull-ups from both SDA and SCL to 3.3 V ([evidence](electrical-measurements.md)); this rules out a gross static short or major line mismatch but does not eliminate dynamic signal-integrity, contact, or device-held-low behavior. A verified 50 kHz cold-boot test then reproduced the exact same 25-register PCA9685 failure set and invalid Sense HAT data ([evidence](i2c-50khz-test/20260823T160328Z/)), ruling out nominal 100 kHz timing as a sufficient cause. The remaining leading fault domain is electrical/physical interaction on the shared runtime I2C stack.
+The runtime bus reported `lost arbitration`, `SDA stuck at low`, and deterministic `errno 121` failures whenever both HATs were physically stacked. Unpowered resistance measurements found matched 2.0 kΩ pull-ups from both SDA and SCL to 3.3 V ([evidence](electrical-measurements.md)); a verified 50 kHz cold-boot test reproduced the exact same 25-register failure set ([evidence](i2c-50khz-test/20260823T160328Z/)).
+
+Physical Sense HAT removal then resolved every failed PCA9685 register while preserving the existing boot configuration. Ten complete Servo HAT-only maps produced 670 successful reads, zero errors, and byte-for-byte identical snapshots; `lost arbitration` and `SDA stuck at low` also disappeared ([evidence](servo-hat-only/20260823T172645Z/)). The fault is therefore isolated to the Sense HAT's physical presence in the shared stack/runtime-I2C topology, though the exact mechanism may still be board electrical interaction or stack/contact geometry.
 
 ## Recommended next action
 
-Keep all servo output blocked. Proceed to electrical isolation work:
+Keep all servo output blocked. The physical isolation has now produced a clean Servo HAT-only baseline:
 
-1. Completed: unpowered SDA/SCL pull-up resistance measured at 2.0 kΩ on both lines.
-2. Skipped for operator safety: powered probing with unsuitable meter tips.
-3. Completed: verified 50 kHz runtime-I2C cold boot; no improvement and exact PCA9685 failure map reproduced.
-4. Use a GPIO interposer/extender or move one subsystem to an alternate I2C bus for the next read-only isolation.
-5. If safe probing hardware becomes available, characterize transaction-time SDA/SCL waveforms.
-6. Do not restore 50 Hz PWM or perform motion until both the complete PCA9685 map and physically plausible IMU/environmental data are clean.
+1. Completed: unpowered SDA/SCL pull-ups measured at 2.0 kΩ on both lines.
+2. Completed: verified 50 kHz stacked-HAT cold boot; no improvement.
+3. Completed: physical Sense HAT removal; 10 clean PCA9685 maps, 670 reads, zero errors.
+4. Remove the stale manual `rpi-sense-v2` overlay in a separate reversible change, cold boot, and reconfirm the clean map.
+5. Restore and verify servo-safe 50 Hz state only through the project-owned gated backend.
+6. Perform no motion until the clean map, safe frequency, external-power state, and supervised unloaded test scope are all explicitly confirmed.
+7. If sensing remains required, prefer an alternate I2C bus, validated interposer, or dedicated IMU instead of the failing direct HAT stack.
 
 The EEPROM suppression configuration remains a diagnostic configuration under test, not yet a declared permanent provisioning change.
