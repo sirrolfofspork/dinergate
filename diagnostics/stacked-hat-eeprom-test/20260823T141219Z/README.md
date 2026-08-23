@@ -14,16 +14,13 @@ This test separated two fault domains:
 - HAT identification bus: `ID_SD` / `ID_SC`, where both legacy HAT EEPROMs are expected at `0x50`.
 - Runtime I2C bus: GPIO2 / GPIO3, where the Sense HAT devices and PCA9685 `0x40` operate.
 
-## Safety state
+## Safety state and subsequent correction
 
-Operator-reported physical state:
+Both HATs remained physically stacked and no servo, PWM-channel, MODE1, MODE2, PRE_SCALE, or ALL_LED data writes were issued. Camera behavior remained out of scope.
 
-- Both HATs remained physically stacked.
-- No servos were connected.
-- The servo `V+` rail was unpowered.
-- The validated Raspberry Pi 5 A supply remained in use.
-- No servo, PWM-channel, MODE1, MODE2, PRE_SCALE, or ALL_LED data writes were issued.
-- Camera behavior was out of scope.
+After the original run, SKK corrected the physical-state record: the servos and external Servo HAT power had actually remained connected during this first test. Therefore, the original run by itself could not eliminate actuator wiring, servo load, or the powered `V+` rail as electrical contributors.
+
+SKK then powered down, disconnected Servo HAT external power, unplugged every servo, and booted again with both HATs still stacked. The complete repeat under the corrected physical state is preserved at [`repeat-no-actuators-20260823T144430Z/`](repeat-no-actuators-20260823T144430Z/). It reproduced the exact same final set of 25 failed PCA9685 registers, the same nine reset mismatches, boot-time `SDA stuck at low`, and invalid Sense HAT IMU data. The repeat therefore eliminates the connected actuator subsystem as a sufficient cause.
 
 The PCA9685 diagnostic performs only combined Linux `I2C_RDWR` register-pointer-write plus one-byte-read transactions. It has no data-register write API and excludes `ALL_LED_*` readback from pass/fail criteria.
 
@@ -223,7 +220,7 @@ Full userspace data: [`post/sense-hat-high-level.json`](post/sense-hat-high-leve
 
 **Case D: PCA9685 corrupt, Sense HAT invalid.**
 
-Firmware-supported EEPROM suppression and explicit manual Sense HAT v2 overlay loading did not resolve the stacked failure. The test substantially weakens the hypothesis that competing legacy HAT EEPROM auto-detection or automatic overlay application is the primary cause.
+Firmware-supported EEPROM suppression and explicit manual Sense HAT v2 overlay loading did not resolve the stacked failure. The follow-up with all servos and Servo HAT `V+` disconnected reproduced the exact same final set of 25 failed PCA9685 registers. This substantially weakens both legacy HAT auto-detection and the connected actuator subsystem as primary causes.
 
 The runtime bus still reports `lost arbitration`, `SDA stuck at low`, and deterministic `errno 121` failures with both HATs stacked. The remaining leading fault domain is electrical/physical interaction on the shared runtime I2C stack: pull-up loading, effective resistance, signal integrity, GPIO/HAT contact geometry, or board interaction.
 

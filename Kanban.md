@@ -1088,7 +1088,7 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 
 #### Test configuration
 
-- Both HATs remained physically stacked; no servos connected; servo `V+` unpowered.
+- Both HATs remained physically stacked. SKK later corrected the original physical-state report: servos and external Servo HAT power were still connected during the first run.
 - Preserved the exact pre-test evidence under `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/`.
 - SKK read the physical PCB marking as `Sense Hat version 2`; selected `rpi-sense-v2` rather than guessing.
 - Created target rollback backup `/boot/firmware/config.txt.pre-stacked-hat-eeprom-test-20260823T141219Z`; its SHA-256 matches the preserved pre-test config.
@@ -1113,10 +1113,20 @@ Establish the replacement Raspberry Pi as a clean, reproducible Dinergate Fast B
 - `SenseHat()` constructed, but five samples returned all-zero acceleration/gyro/magnetometer/orientation; acceleration norm was `0.0 g`, physically invalid.
 - Humidity and humidity-derived temperature failed initialization; pressure and pressure-derived temperature returned invalid zero values.
 
+#### Corrected physical-state repeat
+
+- SKK powered down, disconnected external Servo HAT power, unplugged all servos, and rebooted with both HATs still physically stacked.
+- Verified the same `force_eeprom_read=0`, empty `dtoverlay=`, `dtparam=i2c_arm=on`, and manual `rpi-sense-v2` configuration after a fresh boot at `2026-08-23 14:43:36 UTC`.
+- The corrected run reproduced the **exact same 25 failed PCA9685 registers**, `42` successful final reads, `25` exhausted reads, `9` reset mismatches, and reset-state control values `MODE1=0x11`, `MODE2=0x04`, `PRE_SCALE=0x1e`.
+- Kernel boot logs again showed `lost arbitration`, `SDA stuck at low`, and `-121` magnetometer/pressure Who-Am-I probe failures.
+- Sense HAT IMU remained all-zero with `0.0 g` acceleration norm; humidity still failed. Pressure was intermittent (`0` or approximately `995.6 mbar`) and pressure-derived temperature was implausible/intermittent, so sensing remained invalid.
+- This repeat eliminates connected servos, servo wiring/load, and the powered Servo HAT `V+` rail as sufficient causes of the failure.
+- Full repeat evidence: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/repeat-no-actuators-20260823T144430Z/README.md`.
+
 #### Classification and next action
 
 - **Case D:** PCA9685 corrupt, Sense HAT invalid.
-- EEPROM suppression and manual overlay selection did not resolve the stack, weakening firmware HAT auto-detection as the primary cause.
+- EEPROM suppression and manual overlay selection did not resolve the stack; the actuator-disconnected repeat also reproduced identically. Firmware HAT auto-detection and the connected actuator subsystem are therefore both weakened as primary causes.
 - Keep servo output blocked. Next escalation is runtime-bus electrical characterization: pull-up resistance, SDA/SCL voltages/waveforms, then a documented lower-I2C-baud cold-boot test or hardware interposer/alternate bus.
 - Full evidence and rollback details: `diagnostics/stacked-hat-eeprom-test/20260823T141219Z/README.md`.
 

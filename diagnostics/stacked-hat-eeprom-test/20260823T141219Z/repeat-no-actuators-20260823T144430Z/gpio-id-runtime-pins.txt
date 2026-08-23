@@ -1,0 +1,5 @@
+
+ 0: no    pu | -- // ID_SDA/GPIO0 = none
+ 1: no    pu | -- // ID_SCL/GPIO1 = none
+ 2: a3    pu | hi // GPIO2 = SDA1
+ 3: a3    pu | hi // GPIO3 = SCL1

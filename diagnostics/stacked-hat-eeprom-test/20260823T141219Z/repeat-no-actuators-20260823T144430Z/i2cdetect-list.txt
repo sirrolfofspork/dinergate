@@ -1,0 +1,4 @@
+i2c-1	i2c       	Synopsys DesignWare I2C adapter 	I2C adapter
+i2c-11	i2c       	Synopsys DesignWare I2C adapter 	I2C adapter
+i2c-13	i2c       	107d508200.i2c                  	I2C adapter
+i2c-14	i2c       	107d508280.i2c                  	I2C adapter
